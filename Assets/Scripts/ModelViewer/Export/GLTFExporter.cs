@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
-using SFB;
+using UnityFileDialog;
 
 public class GLTFExporter : MonoBehaviour
 {
@@ -14,10 +14,14 @@ public class GLTFExporter : MonoBehaviour
 
     public void ExportGLTF(string objectName)
     {
-        var extensionList = new[] {
-            new ExtensionFilter("glTF Binary", "glb"),
-        };
-        var filePath = StandaloneFileBrowser.SaveFilePanel("Export GLB", "", objectName, extensionList);
+        var filePath = FileBrowser.SaveFile(
+            directory: "",
+            filename: objectName + ".glb",
+            filterName: "GLB File",
+            filterExtensions: new[] { "glb" },
+            title: "Export GLB"
+        );
+        
         if (string.IsNullOrEmpty(filePath))
         {
             return;

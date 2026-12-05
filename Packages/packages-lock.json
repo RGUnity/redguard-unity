@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.7thbeat.filebrowser": {
+      "version": "1.0.4",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://package.openupm.com"
+    },
     "com.bgtools.playerprefseditor": {
       "version": "1.2.5",
       "depth": 0,
@@ -198,13 +205,6 @@
         "com.unity.modules.ui": "1.0.0",
         "com.unity.modules.imgui": "1.0.0"
       }
-    },
-    "io.github.gkngkc.unity-standalone-file-browser": {
-      "version": "1.3.5",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://package.openupm.com"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

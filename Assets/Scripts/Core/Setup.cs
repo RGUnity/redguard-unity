@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using SFB;
 using TMPro;
 using UnityEngine;
+using UnityFileDialog;
 
 
 public class Setup : MonoBehaviour
@@ -27,12 +27,12 @@ public class Setup : MonoBehaviour
 
     public void Button_Browse()
     {
-        var extensionList = new [] {
-            new ExtensionFilter("Applications", "exe"),
-        };
-        
-        var filePathArray = StandaloneFileBrowser.OpenFilePanel("Find Redguard.exe", "", extensionList, false);
-        var filePath = filePathArray.SingleOrDefault();
+        var filePath = FileBrowser.PickFile(
+            directory: "",
+            filterName: "Redguard.exe",
+            filterExtensions: new[] { "exe" },
+            title: "Locate Redguard.exe"
+        );
         
         if (filePath != null)
         {
