@@ -15,19 +15,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 1
-  gravity: 0.1
+  gravity: -5
   groundMagnet: 0
-  runSpeed: 0.1
-  walkSpeed: 0.05
-  walkBackSpeed: 0.05
+  runSpeed: 10
+  walkSpeed: 5
+  walkBackSpeed: 5
   velocitySmoothing: 100
   turnSpeed: 1.8
   stepOffset: 1
   rayDistance: 1
-  jumpHeight: 2.5
-  walkForwardJumpSpeed: 0.1
-  walkBackwardJumpSpeed: 0.1
-  runForwardJumpSpeed: 0.2
+  jumpHeight: 40
+  walkForwardJumpSpeed: 10
+  walkBackwardJumpSpeed: 10
+  runForwardJumpSpeed: 20
   longJumpDistance: 1.3
   longJumpThreshold: 3.5
   shortJumpThreshold: 0.1

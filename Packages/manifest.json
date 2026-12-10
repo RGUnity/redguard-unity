@@ -11,6 +11,8 @@
     "com.unity.inputsystem": "6.7.0",
     "com.unity.memoryprofiler": "1.2.1",
     "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.sdk.linux-x86_64": "1.1.1",
+    "com.unity.toolchain.linux-x86_64-linux": "1.1.1",
     "com.unity.ugui": "2.7.0",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",

@@ -191,12 +191,6 @@ public static class WorldLoader
             cyrus_data.id = 0x1337;
             cyrus_data.type = RGFileImport.RGRGMFile.ObjectType.object_3d;
             cyrus_data.scriptName = "CYRUS";
-    /*
-            // this doesnt work, we need the gameObject
-            cyrus_data.posX = (int)9490432;
-            cyrus_data.posY = (int)-98304;
-            cyrus_data.posZ = (int)10362880;
-    */
 
             RGObjectStore.AddPlayer(filergm, cyrus_data);
             var addedPlayer = RGObjectStore.GetPlayer();
