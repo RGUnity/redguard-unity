@@ -19,6 +19,10 @@ public partial class PlayerMain: MonoBehaviour
         {
             main._velocity = Vector3.zero;
         }
+        public override void ExitStart()
+        {
+            main._velocity = Vector3.zero;
+        }
     }
     public class State_walk_forward_turn_left: State_walk_forward
     {
@@ -76,6 +80,10 @@ public partial class PlayerMain: MonoBehaviour
         {
             main._velocity = Vector3.zero;
         }
+        public override void ExitStart()
+        {
+            main._velocity = Vector3.zero;
+        }
     }
     public class State_run_forward_turn_left: State_run_forward
     {
@@ -129,6 +137,10 @@ public partial class PlayerMain: MonoBehaviour
             main._velocity = Vector3.forward* -(main.config.walkBackSpeed);
         }
         public override void Exit()
+        {
+            main._velocity = Vector3.zero;
+        }
+        public override void ExitStart()
         {
             main._velocity = Vector3.zero;
         }

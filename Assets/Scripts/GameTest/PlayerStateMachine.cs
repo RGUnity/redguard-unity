@@ -23,6 +23,7 @@ public partial class PlayerMain: MonoBehaviour
         public virtual void Entry() {}
         public virtual void InternalEntry() {}
         public virtual void Exit() {}
+        public virtual void ExitStart() {}
         public virtual void InternalExit() {}
 
         public State(PlayerMain m)
@@ -114,7 +115,10 @@ public partial class PlayerMain: MonoBehaviour
             else if(currentState.panic == true)
                 animDoExitFcn();
             else
+            {
+                currentState.ExitStart();
                 animShouldExit = true;
+            }
         }
     }
     bool animShouldExitFcn()
