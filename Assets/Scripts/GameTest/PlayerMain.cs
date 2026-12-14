@@ -177,7 +177,7 @@ public partial class PlayerMain: MonoBehaviour
             // first tick
             MoveNext(Event.init);
         }
-        if(Game.Input.moveForward)
+        if(Game.Input.move.y >=0.5f)
         {
             if(Game.Input.moveModifier)
                 MoveNext(Event.input_runfwd);
@@ -190,7 +190,7 @@ public partial class PlayerMain: MonoBehaviour
             MoveNext(Event.input_runfwd_released);
         }
 
-        if(Game.Input.moveBackward)
+        if(Game.Input.move.y <=-0.5f)
             MoveNext(Event.input_walkbckw);
         else
             MoveNext(Event.input_walkbckw_released);
@@ -207,11 +207,11 @@ public partial class PlayerMain: MonoBehaviour
         else
             MoveNext(Event.input_stepright_released);
 
-        if(Game.Input.turnLeft)
+        if(Game.Input.move.x <=-0.5f)
             MoveNext(Event.input_turnleft);
         else
             MoveNext(Event.input_turnleft_released);
-        if(Game.Input.turnRight)
+        if(Game.Input.move.x >=0.5f)
             MoveNext(Event.input_turnright);
         else
             MoveNext(Event.input_turnright_released);
