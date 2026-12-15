@@ -364,7 +364,15 @@ public class RGScriptedObject : MonoBehaviour
 
         // TODO: when to add audio source?
         audioSource = gameObject.AddComponent<AudioSource>();
-        
+        if (scriptName != null && scriptName.StartsWith("SEAGULL", StringComparison.OrdinalIgnoreCase))
+        {
+            audioSource.spatialBlend = 1f;
+        }
+        if (scriptName != null && scriptName.StartsWith("DOLPHIN", StringComparison.OrdinalIgnoreCase))
+        {
+            audioSource.spatialBlend = 1f;
+        }
+
 
         // DO THIS AFTER SETTING POSITION AND ROTATION
         //EnableScripting();
