@@ -4,11 +4,13 @@ using System.Collections.Generic;
 
 public class LoadWorld : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [SerializeField] private int worldId = 1;
+    [SerializeField] private int spawnLocation = 1;
+    
     void Start()
     {
 // OBS entry
-        WorldLoader.RequestLoadWorld(5,0,0);
+        WorldLoader.RequestLoadWorld(worldId,spawnLocation,0);
 // OBS exit
 //        WorldLoader.RequestLoadWorld(1,6,1024);
 // TEMPLE entry
