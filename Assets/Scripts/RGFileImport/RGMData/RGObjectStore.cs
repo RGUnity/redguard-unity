@@ -141,8 +141,11 @@ public class RGObjectStore
         if(player == null)
             player = playerObjects[0].AddComponent<RGScriptedObject>();
         player.Instanciate(cyrus_data, filergm, "ISLAND");
-        player.transform.localPosition = Vector3.zero;
+        // player height is configured in the prefab, do not set it here
+        player.transform.localPosition = new Vector3(0,2.1f,0);
         player.transform.localRotation = Quaternion.identity;
+        // player.GetComponent<MeshCollider>().convex = true;
+        GameObject.Destroy(player.GetComponent<MeshCollider>());
 
         GameObject[] playerRootObjects = GameObject.FindGameObjectsWithTag("Player");
         playerRootObject = playerRootObjects[0];
