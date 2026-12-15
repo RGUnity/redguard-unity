@@ -179,7 +179,7 @@ public partial class PlayerMain: MonoBehaviour
         }
         if(Game.Input.move.y >=0.5f)
         {
-            if(Game.Input.moveModifier)
+            if(!Game.Input.moveModifier)
                 MoveNext(Event.input_runfwd);
             else
                 MoveNext(Event.input_walkfwd);
