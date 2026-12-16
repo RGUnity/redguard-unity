@@ -25,6 +25,10 @@ public class LoadWorld : MonoBehaviour
 //        WorldLoader.RequestLoadWorld(1,22,1024);
         WorldLoader.LoadWorldIfRequested();
 
+        if (worldId == 1)
+        {
+            Game.audioManager.StartMusic(1);
+        }
       }
     // Update is called once per frame
     void Update()

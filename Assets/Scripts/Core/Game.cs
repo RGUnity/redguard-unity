@@ -8,6 +8,7 @@ public class Game : MonoBehaviour
     public static ConfigManager configManager;
     public static InputManager inputManager;
     public static UIManager uiManager;
+    public static AudioManager audioManager;
     
     // Local Data
     [SerializeField] private LocalUIData localUIData;
@@ -30,6 +31,7 @@ public class Game : MonoBehaviour
         configManager = gameObject.AddComponent<ConfigManager>();
         inputManager = gameObject.AddComponent<InputManager>();
         uiManager = gameObject.AddComponent<UIManager>();
+        audioManager = gameObject.AddComponent<AudioManager>();
         
         // Link local data
         uiManager.LinkData(localUIData);
