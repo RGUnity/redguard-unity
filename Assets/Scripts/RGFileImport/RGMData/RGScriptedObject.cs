@@ -189,7 +189,7 @@ public class RGScriptedObject : MonoBehaviour
 			Debug.Log($"ANIMATED {scriptName}");
             type = ScriptedObjectType.scriptedobject_animated;
 
-			if (!FFIModelLoader.TryGetMeshData(animations.animationData.RAANItems[0].modelFile, name_col, out Mesh firstMesh, out List<Material> firstMaterials, out int firstFrameCount))
+			if (!FFIModelLoader.TryGetMeshData(animations.animationData.RAANItems[0].modelFile, name_col, out Mesh firstMesh, out List<Material> firstMaterials, out int firstFrameCount, RAHDData.textureId))
 			{
 				type = ScriptedObjectType.scriptedobject_static;
 				return;
@@ -202,7 +202,7 @@ public class RGScriptedObject : MonoBehaviour
             for(int j=0;j<animations.animationData.RAANItems.Count;j++)
             {
                 string modelname_frame = animations.animationData.RAANItems[j].modelFile;
-				if (FFIModelLoader.TryGetMeshData(modelname_frame, name_col, out Mesh frameMesh, out _, out int frameCount))
+				if (FFIModelLoader.TryGetMeshData(modelname_frame, name_col, out Mesh frameMesh, out _, out int frameCount, RAHDData.textureId))
 				{
 					meshes[j] = frameMesh;
 					meshFrameCount[j] = frameCount;
@@ -217,7 +217,7 @@ public class RGScriptedObject : MonoBehaviour
 		{
             type = ScriptedObjectType.scriptedobject_static;
             string modelname = !string.IsNullOrEmpty(MPOB.modelName) ? MPOB.modelName.Split('.')[0] : MPOB.scriptName;
-			if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _))
+			if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _, RAHDData.textureId))
 			{
 				skinnedMeshRenderer.sharedMesh = mesh;
 				skinnedMeshRenderer.SetMaterials(materials);
@@ -232,7 +232,7 @@ public class RGScriptedObject : MonoBehaviour
 		skinnedMeshRenderer = gameObject.AddComponent<SkinnedMeshRenderer>();
 			
         string modelname = MPOB.scriptName;
-        if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _))
+        if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _, RAHDData.textureId))
         {
             skinnedMeshRenderer.sharedMesh = mesh;
             skinnedMeshRenderer.SetMaterials(materials);

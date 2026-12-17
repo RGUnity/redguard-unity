@@ -324,6 +324,64 @@ public static class RgmdDeserializer
         return (mesh, submeshMaterials, frameCount);
     }
 
+    public static (Mesh mesh, SubmeshMaterialInfo[] materials) CreateTextureVariant(
+        Mesh source, SubmeshMaterialInfo[] sourceMaterials, ushort textureOverride)
+    {
+        if (textureOverride == 0)
+            return (source, sourceMaterials);
+
+        // Clone the decoded source, including its blendshapes. This also supports
+        // animation sources embedded in ROB archives without a standalone file.
+        Mesh mesh = UnityEngine.Object.Instantiate(source);
+        mesh.name = source.name + ":tex" + textureOverride;
+        var materials = (SubmeshMaterialInfo[])sourceMaterials.Clone();
+        var uvs = mesh.uv;
+        var updated = new bool[uvs.Length];
+
+        for (int i = 0; i < materials.Length; i++)
+        {
+            var info = materials[i];
+            // Match rgpre's apply_texture_override: banks 0/1 and solid colors
+            // retain their source appearance; all other banks keep the image index.
+            if (info.isSolidColor || info.textureId < 2 || info.textureId == textureOverride)
+                continue;
+
+            Vector2 sourceSize = TextureSize(info.textureId, info.imageId);
+            Vector2 targetSize = TextureSize(textureOverride, info.imageId);
+            materials[i].textureId = textureOverride;
+            if (sourceSize == targetSize)
+                continue;
+
+            Vector2 scale = new Vector2(sourceSize.x / targetSize.x, sourceSize.y / targetSize.y);
+            // RGMD submeshes have disjoint vertex ranges. Triangle indices can
+            // repeat a vertex, which must be rescaled only once.
+            foreach (int vertex in mesh.GetIndices(i))
+            {
+                if (updated[vertex])
+                    continue;
+
+                // Native UVs are normalized and V-flipped: undo that normalization
+                // before using the replacement image's dimensions.
+                Vector2 uv = uvs[vertex];
+                uvs[vertex] = new Vector2(uv.x * scale.x, 1f - (1f - uv.y) * scale.y);
+                updated[vertex] = true;
+            }
+        }
+
+        mesh.uv = uvs;
+        return (mesh, materials);
+    }
+
+    private static Vector2 TextureSize(ushort textureId, byte imageId)
+    {
+        // Reuse the same decoded frames that CreateMaterials will bind. Native
+        // mesh serialization uses 1x1 when a texture's dimensions are unavailable.
+        var frames = FFITextureLoader.DecodeTextureAllFrames(textureId, imageId);
+        return frames != null && frames.Count > 0
+            ? new Vector2(frames[0].width, frames[0].height)
+            : Vector2.one;
+    }
+
     private static string DecodeRobSegmentName(long rawName)
     {
         byte[] nameBytes = BitConverter.GetBytes(rawName);

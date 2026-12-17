@@ -428,11 +428,28 @@ public static class FFIModelLoader
         objects.Add(terrainObj);
     }
 
-    private static (Mesh mesh, RgmdDeserializer.SubmeshMaterialInfo[] materials, int frameCount)? TryLoadModelFile(string modelName)
+    private static (Mesh mesh, RgmdDeserializer.SubmeshMaterialInfo[] materials, int frameCount)? TryLoadModelFile(string modelName, short textureOverride = 0)
     {
         string cacheKey = ContextualKey(modelName);
+        // Actors can share animation sources while drawing different texture sets.
+        // Keep the unmodified model and each skin in separate cache entries.
+        if (textureOverride > 0)
+            cacheKey += "::tex:" + textureOverride;
         if (meshCache.TryGetValue(cacheKey, out var cached))
             return cached;
+
+        if (textureOverride > 0)
+        {
+            var source = TryLoadModelFile(modelName);
+            if (!source.HasValue)
+                return null;
+
+            var (variantMesh, variantMaterials) = RgmdDeserializer.CreateTextureVariant(
+                source.Value.mesh, source.Value.materials, (ushort)textureOverride);
+            var variant = (variantMesh, variantMaterials, source.Value.frameCount);
+            meshCache[cacheKey] = variant;
+            return variant;
+        }
 
         string artFolder = Game.pathManager.GetArtFolder();
 
@@ -696,13 +713,13 @@ public static class FFIModelLoader
         return obj;
     }
 
-    public static bool TryGetMeshData(string modelName, string colName, out Mesh mesh, out List<Material> materials, out int frameCount)
+    public static bool TryGetMeshData(string modelName, string colName, out Mesh mesh, out List<Material> materials, out int frameCount, short textureOverride = 0)
     {
         mesh = null;
         materials = null;
         frameCount = 0;
 
-        var loaded = TryLoadModelFile(modelName);
+        var loaded = TryLoadModelFile(modelName, textureOverride);
         if (!loaded.HasValue || loaded.Value.mesh == null)
         {
             return false;
