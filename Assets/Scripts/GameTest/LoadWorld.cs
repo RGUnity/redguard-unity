@@ -6,6 +6,7 @@ public class LoadWorld : MonoBehaviour
 {
     [SerializeField] private int worldId = 1;
     [SerializeField] private int spawnLocation = 1;
+    [SerializeField] private bool loadMusic = true;
     
     void Start()
     {
@@ -25,7 +26,15 @@ public class LoadWorld : MonoBehaviour
 //        WorldLoader.RequestLoadWorld(1,22,1024);
         WorldLoader.LoadWorldIfRequested();
 
+        if (loadMusic)
+        {
+            if (worldId == 1)
+            {
+                Game.audioManager.StartMusic(1);
+            }
+        }
       }
+    
     // Update is called once per frame
     void Update()
     {

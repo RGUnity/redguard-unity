@@ -64,6 +64,23 @@ public class PathManager : MonoBehaviour
     {
         return Game.Config.redguardPath + "/sound/";
     }
+    
+    public string GetBinFile()
+    {
+        if (Game.Config.useGlidePaths)
+        {
+            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "game.gog";
+        }
+        return "NOT SUPPORTED YET";
+    }
+    public string GetCueFile()
+    {
+        if (Game.Config.useGlidePaths)
+        {
+            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "game.ins";
+        }
+        return "NOT SUPPORTED YET";
+    }
 
     public bool ValidatePath(string rootPath)
     {
