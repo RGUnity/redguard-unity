@@ -5,7 +5,7 @@ using UnityEngine;
 /// </summary>
 public static class FFIShaders
 {
-    private const string DefaultLitShaderName = "Universal Render Pipeline/Simple Lit";
+    private const string DefaultLitShaderName = "Redguard/Basic Surface";
 
     private static Shader defaultLitShader;
 
