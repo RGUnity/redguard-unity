@@ -9,6 +9,6 @@ public class InventoryData
     //public Dictionary<string, InventoryObject> objects = new();
 
     // Or just a direct dictionary?
-    public string activeObject;
-    public Dictionary<string, int> objects = new();
+    [SerializeField] public string activeObject;
+    [SerializeField] public Dictionary<string, int> objects = new();
 }
