@@ -242,9 +242,6 @@ namespace BayatGames.SaveGameFree
 			}
 			switch ( format )
 			{
-				case SaveFormat.Binary:
-					serializer = new SaveGameBinarySerializer ();
-					break;
 				case SaveFormat.JSON:
 					serializer = new SaveGameJsonSerializer ();
 					break;

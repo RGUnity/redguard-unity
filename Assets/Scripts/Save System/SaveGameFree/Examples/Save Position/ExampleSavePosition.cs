@@ -31,7 +31,7 @@ namespace BayatGames.SaveGameFree.Examples
             _encodePassword = "12345678910abcdef12345678910abcdef";
             SaveGame.EncodePassword = _encodePassword;
             SaveGame.Encode = true;
-            SaveGame.Serializer = new SaveGameFree.Serializers.SaveGameBinarySerializer();
+            SaveGame.Serializer = new SaveGameFree.Serializers.SaveGameJsonSerializer();
             StorageSG ssg = new StorageSG();
             SaveGame.Save<StorageSG>("pizza2", ssg);
             StorageSG ssgLoaded = SaveGame.Load<StorageSG>("pizza2");

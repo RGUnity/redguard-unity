@@ -23,8 +23,7 @@ namespace BayatGames.SaveGameFree.Examples
 
         private static ISaveGameSerializer[] m_Serializers = new ISaveGameSerializer[] {
             new SaveGameXmlSerializer (),
-            new SaveGameJsonSerializer (),
-            new SaveGameBinarySerializer ()
+            new SaveGameJsonSerializer ()
         };
 
         protected ISaveGameSerializer m_ActiveSerializer;
