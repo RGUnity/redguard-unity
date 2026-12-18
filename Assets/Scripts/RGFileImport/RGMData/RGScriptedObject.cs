@@ -59,8 +59,8 @@ public class RGScriptedObject : MonoBehaviour
     public ScriptedObjectType type;
 
 	SkinnedMeshRenderer skinnedMeshRenderer;
-    new Light light;
-    new MeshCollider collider;
+    Light light;
+    MeshCollider collider;
     AudioSource audioSource;
 
 	GameObject flat;
@@ -150,6 +150,7 @@ public class RGScriptedObject : MonoBehaviour
 
         lightGO.transform.SetParent(this.transform);
 		light = lightGO.AddComponent<Light>();
+        light.cullingMask &= ~(1 << LayerMask.NameToLayer("Terrain"));
     }
 
     public void TryReinitAnimations(RGFileImport.RGRGMFile filergm, string name_col)
@@ -240,7 +241,7 @@ public class RGScriptedObject : MonoBehaviour
 
         AddLight();
         light.type = LightType.Point;
-        light.intensity = (float)(MPOB.intensity);
+        light.intensity = (float)(MPOB.intensity)/10; // REDUCE LIGHT INTENSITY BECAUSE THEY LOOK TOO BRIGHT
         light.range = (float)(MPOB.radius)/20.0f;
 
     }

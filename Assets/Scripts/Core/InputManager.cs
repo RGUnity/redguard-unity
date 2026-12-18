@@ -29,7 +29,7 @@ public class InputManager : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        UiWindowManager = FindFirstObjectByType<UIWindowManager>();
+        UiWindowManager = FindAnyObjectByType<UIWindowManager>();
         
         // Find input actions
         _moveAction = InputSystem.actions.FindAction("Move");

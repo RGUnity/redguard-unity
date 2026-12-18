@@ -95,6 +95,7 @@ namespace BayatGames.SaveGameFree
 		/// <summary>
 		/// The encoding.
 		/// </summary>
+		[System.NonSerialized]
 		public Encoding encoding;
 
 		[Tooltip ( "Where to save? (PersistentDataPath highly recommended)." )]
@@ -242,9 +243,6 @@ namespace BayatGames.SaveGameFree
 			}
 			switch ( format )
 			{
-				case SaveFormat.Binary:
-					serializer = new SaveGameBinarySerializer ();
-					break;
 				case SaveFormat.JSON:
 					serializer = new SaveGameJsonSerializer ();
 					break;

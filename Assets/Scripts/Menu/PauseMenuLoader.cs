@@ -49,7 +49,7 @@ public class PauseMenuLoader : MonoBehaviour
         LocalScene.canvas.enabled = false;
         
         // Hide the Gameplay GUI
-        FindFirstObjectByType<UIWindowManager>().HideGameplayGUI();
+        FindAnyObjectByType<UIWindowManager>().HideGameplayGUI();
 
         SceneManager.LoadScene("Menu", LoadSceneMode.Additive);
         
@@ -67,7 +67,7 @@ public class PauseMenuLoader : MonoBehaviour
         LocalScene.canvas.enabled = true;
         
         // Show Gameplay GUI
-        FindFirstObjectByType<UIWindowManager>().ShowGameplayGUI();
+        FindAnyObjectByType<UIWindowManager>().ShowGameplayGUI();
         
         Game.Menu.isLoadedAdditively = false;
         Game.ContinueGame();

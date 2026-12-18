@@ -125,11 +125,11 @@ public class test_settings_manager : MonoBehaviour
         var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
         if (overrideBF)
         {
-            urp.upscalingFilter = UpscalingFilterSelection.Linear;
+            //urp.upscalerName = UpscalingFilterSelection.Linear;
         }
         else
         {
-            urp.upscalingFilter = UpscalingFilterSelection.Point;
+            //urp.upscalingFilter = UpscalingFilterSelection.Point;
         }
         
     }
