@@ -55,7 +55,6 @@ public class ModelViewer_Settings : MonoBehaviour
     {
         SettingsData.flySpeedMultiplier = multiplier;
         if (gui.flySpeedSlider != null) gui.flySpeedSlider.SetValueWithoutNotify(SettingsData.flySpeedMultiplier);
-        SettingsData.flySpeedMultiplier = SettingsData.flySpeedMultiplier;
     }
 
     public void ToggleFog(bool enable)

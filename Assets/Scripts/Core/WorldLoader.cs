@@ -30,11 +30,11 @@ public static class WorldLoader
 
     static WorldStateHost EnsureStateHost()
     {
-        WorldStateHost host = UnityEngine.Object.FindFirstObjectByType<WorldStateHost>();
+        WorldStateHost host = UnityEngine.Object.FindAnyObjectByType<WorldStateHost>();
         if (host != null)
             return host;
 
-        Game game = UnityEngine.Object.FindFirstObjectByType<Game>();
+        Game game = UnityEngine.Object.FindAnyObjectByType<Game>();
         GameObject target = game != null ? game.gameObject : new GameObject("WorldLoaderStateHost");
         host = target.GetComponent<WorldStateHost>();
         if (host == null)

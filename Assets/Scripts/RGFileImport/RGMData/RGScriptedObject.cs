@@ -59,8 +59,8 @@ public class RGScriptedObject : MonoBehaviour
     public ScriptedObjectType type;
 
 	SkinnedMeshRenderer skinnedMeshRenderer;
-    new Light light;
-    new MeshCollider collider;
+    Light light;
+    MeshCollider collider;
     AudioSource audioSource;
 
 	GameObject flat;
