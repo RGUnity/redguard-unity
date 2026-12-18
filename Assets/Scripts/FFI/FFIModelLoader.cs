@@ -424,6 +424,7 @@ public static class FFIModelLoader
 
         MeshCollider collider = terrainObj.AddComponent<MeshCollider>();
         collider.sharedMesh = mesh;
+        terrainObj.layer = LayerMask.NameToLayer("Terrain");
 
         objects.Add(terrainObj);
     }
