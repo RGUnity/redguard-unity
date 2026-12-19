@@ -79,6 +79,22 @@ public class ActorTextureVariantTests
         AssertGeometryUnchanged(source, variant.mesh);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PalmTextureClipsOnlyOnModelsRegardlessOfCacheOrder(bool terrainFirst)
+    {
+        AddTexture(357, 2, 64, 64);
+        var surfaces = new[] { new MaterialInfo { textureId = 357, imageId = 2 } };
+        var first = cache.CreateMaterials(surfaces, terrain: terrainFirst)[0];
+        var second = cache.CreateMaterials(surfaces, terrain: !terrainFirst)[0];
+        owned.Add(first);
+        owned.Add(second);
+
+        Assert.AreSame(first.mainTexture, second.mainTexture);
+        Assert.AreEqual(0.5f, cache.CreateMaterials(surfaces)[0].GetFloat("_Cutoff"));
+        Assert.AreEqual(0f, cache.CreateMaterials(surfaces, terrain: true)[0].GetFloat("_Cutoff"));
+    }
+
     [Test]
     public void ZeroSkinKeepsOriginalResources()
     {

@@ -134,7 +134,7 @@ internal sealed class AreaLoader
             return;
         }
 
-        List<Material> materials = Models.CreateMaterials(matInfos);
+        List<Material> materials = Models.CreateMaterials(matInfos, terrain: true);
         GameObject terrainObj = new GameObject("Terrain");
         terrainObj.isStatic = true;
 
