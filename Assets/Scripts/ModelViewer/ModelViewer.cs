@@ -158,7 +158,8 @@ public class ModelViewer : MonoBehaviour
     public void SpawnArea(int worldId, string RGM, string WLD, string COL, string prettyAreaName)
     {
         // If the same area is already loaded, stop
-        if (RGM == minimalLoadedFileName)
+        if (RGM == minimalLoadedFileName && glTFExporter.isAreaExport &&
+            WLD == loadedWLD && COL == loadedCOL && worldId == loadedWorldId)
         {
             return;
         }
@@ -185,6 +186,7 @@ public class ModelViewer : MonoBehaviour
         glTFExporter.colName = COL;
         glTFExporter.isAreaExport = true;
         glTFExporter.modelName = "";
+        WorldSky.Apply(gameObject, worldId, RGM, WLD, COL);
 
         if (WLD.Equals(string.Empty))
         {
@@ -247,6 +249,7 @@ public class ModelViewer : MonoBehaviour
 
     private void DeleteLoadedObject()
     {
+        GetComponent<WorldSky>()?.Clear();
         // objectRootGenerated is simply a new GameObject that makes deleting objects easier
         if (_objectRootGenerated)
         {
