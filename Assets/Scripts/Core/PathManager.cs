@@ -69,7 +69,7 @@ public class PathManager : MonoBehaviour
     {
         if (Game.Config.useGlidePaths)
         {
-            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "game.gog";
+            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "/game.gog";
         }
         return "NOT SUPPORTED YET";
     }
@@ -77,7 +77,7 @@ public class PathManager : MonoBehaviour
     {
         if (Game.Config.useGlidePaths)
         {
-            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "game.ins";
+            return Game.Config.redguardPath.Replace("/Redguard/Redguard", "/Redguard") + "/game.ins";
         }
         return "NOT SUPPORTED YET";
     }
