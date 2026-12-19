@@ -21,8 +21,6 @@ Shader "Redguard/Basic Surface"
 			#pragma multi_compile_instancing
 			
 			#pragma multi_compile _ _MIXED_LIGHTING_SUBTRACTIVE
-			#pragma multi_compile _ _FORWARD_PLUS
-			#pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 			#pragma multi_compile _ _ADDITIONAL_LIGHTS
 			#pragma multi_compile _ _USE_RT_DEFORMATION
 
