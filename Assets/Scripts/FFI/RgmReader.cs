@@ -45,35 +45,6 @@ internal sealed class RgmReader
         return RgpreBindings.ExtractBytesAndFree(ptr);
     }
 
-    /// <summary>
-    /// Images whose FLAT drawing attributes set flag bit 1. FLAT holds 512 u16 record counts,
-    /// one per texture archive, then 3-byte records (image, flags, alpha) in archive order.
-    /// Lookup uses the first record matching an image.
-    /// </summary>
-    internal static HashSet<(ushort, byte)> ReadFirstTexelKeyedImages(byte[] flat)
-    {
-        var keyed = new HashSet<(ushort, byte)>();
-        const int archives = 512;
-        if (flat == null || flat.Length < archives * 2)
-            return keyed;
-
-        int record = archives * 2;
-        for (int archive = 0; archive < archives; archive++)
-        {
-            int count = flat[archive * 2] | (flat[archive * 2 + 1] << 8);
-            var seen = new HashSet<byte>();
-            for (int i = 0; i < count && record + 3 <= flat.Length; i++, record += 3)
-            {
-                byte image = flat[record];
-                if (seen.Add(image) && (flat[record + 1] & 2) != 0)
-                    keyed.Add(((ushort)archive, image));
-            }
-        }
-        return keyed;
-    }
-
-    internal HashSet<(ushort, byte)> ReadFirstTexelKeyedImages() => ReadFirstTexelKeyedImages(GetSection("FLAT"));
-
     internal IEnumerable<RGRGMFile.RGMMPOBItem> ReadActors()
     {
         PopulateRawSections();

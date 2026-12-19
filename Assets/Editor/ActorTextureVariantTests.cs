@@ -14,37 +14,6 @@ public class ActorTextureVariantTests
     [SetUp]
     public void SetUp() => cache = new ModelCache();
 
-    [Test]
-    public void FlatFlagBitOneSelectsFirstMatchingImageRecord()
-    {
-        var flat = new byte[1024 + 9];
-        flat[357 * 2] = 3;
-        flat[357 * 2 + 1] = 0;
-        // archive 357: image 0 keyed, image 2 unkeyed, then a later duplicate of image 2 that is ignored
-        new byte[] { 0, 2, 0, 2, 1, 0, 2, 3, 0 }.CopyTo(flat, 1024);
-
-        var keyed = RgmReader.ReadFirstTexelKeyedImages(flat);
-
-        CollectionAssert.AreEquivalent(new[] { ((ushort)357, (byte)0) }, keyed);
-    }
-
-    [Test]
-    public void FirstStoredTexelKeysMatchingColorsOnly()
-    {
-        // 2x2 bottom-up rows: the first stored texel starts the last row.
-        byte[] rgba =
-        {
-            12, 56, 0, 255,   80, 80, 80, 255,
-            12, 56, 0, 255,   90, 90, 90, 255,
-        };
-
-        var key = FFITextureLoader.FirstTexelKey(rgba, 2, 2);
-        FFITextureLoader.ApplyKey(rgba, key);
-
-        CollectionAssert.AreEqual(new byte[] { 12, 56, 0 }, key);
-        CollectionAssert.AreEqual(new byte[] { 0, 255, 0, 255 }, new[] { rgba[3], rgba[7], rgba[11], rgba[15] });
-    }
-
     [TearDown]
     public void TearDown()
     {

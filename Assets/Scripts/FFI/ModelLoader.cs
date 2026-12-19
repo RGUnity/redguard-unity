@@ -55,8 +55,6 @@ public sealed class ModelLoader : IDisposable
         var objects = new List<GameObject>();
         try
         {
-            Map = new RGRGMFile();
-            Models.Textures.FirstTexelKeyed = new RgmReader(World, Map).ReadFirstTexelKeyedImages();
             if (File.Exists(Path.Combine(paths.GetArtFolder(), areaName + ".ROB")))
             {
                 try
@@ -70,6 +68,7 @@ public sealed class ModelLoader : IDisposable
                 }
             }
 
+            Map = new RGRGMFile();
             var scene = new AreaLoader(this);
             if (!string.IsNullOrEmpty(areaName))
             {

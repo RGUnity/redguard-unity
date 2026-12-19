@@ -8,38 +8,10 @@ internal sealed class FFITextureLoader
     private readonly Dictionary<(ushort, byte), Texture2D> textureCache = new Dictionary<(ushort, byte), Texture2D>();
     internal readonly Dictionary<(ushort, byte), List<Texture2D>> Frames = new Dictionary<(ushort, byte), List<Texture2D>>();
 
-    /// <summary>Images whose RGM FLAT record sets flag bit 1, keyed by their first stored texel.</summary>
-    internal HashSet<(ushort, byte)> FirstTexelKeyed = new HashSet<(ushort, byte)>();
-
     internal void Clear()
     {
         textureCache.Clear();
         Frames.Clear();
-        FirstTexelKeyed = new HashSet<(ushort, byte)>();
-    }
-
-    /// <summary>
-    /// The engine keys a FLAT-flagged image by the colour of its first stored texel instead of
-    /// palette entry zero, e.g. the dark gaps between palm leaflets. Rows arrive bottom-up, so
-    /// that texel starts the last row. Clears the alpha of every matching texel.
-    /// </summary>
-    internal static byte[] FirstTexelKey(byte[] rgba, int width, int height)
-    {
-        int first = (height - 1) * width * 4;
-        if (height <= 0 || width <= 0 || rgba.Length < first + 4) return null;
-        // Entry zero already decodes transparent; its uploaded colour is black.
-        return rgba[first + 3] == 0
-            ? new byte[3]
-            : new[] { rgba[first], rgba[first + 1], rgba[first + 2] };
-    }
-
-    internal static void ApplyKey(byte[] rgba, byte[] key)
-    {
-        for (int i = 0; i + 3 < rgba.Length; i += 4)
-        {
-            if (rgba[i] == key[0] && rgba[i + 1] == key[1] && rgba[i + 2] == key[2])
-                rgba[i + 3] = 0;
-        }
     }
 
     internal Texture2D DecodeTexture(IntPtr world, ushort texbsiId, byte imageId)
@@ -85,8 +57,6 @@ internal sealed class FFITextureLoader
 
             rgbaData = new byte[rgbaSize];
             Marshal.Copy(buffer.data + headerSize, rgbaData, 0, rgbaSize);
-            if (FirstTexelKeyed.Contains(cacheKey) && FirstTexelKey(rgbaData, width, height) is { } key)
-                ApplyKey(rgbaData, key);
         }
         finally
         {
@@ -141,8 +111,6 @@ internal sealed class FFITextureLoader
 
             IntPtr ptr = buffer.data + headerSize;
             IntPtr end = buffer.data + buffer.len;
-            bool keyed = FirstTexelKeyed.Contains(cacheKey);
-            byte[] key = null;
 
             for (int i = 0; i < header.frameCount; i++)
             {
@@ -158,12 +126,6 @@ internal sealed class FFITextureLoader
                 byte[] rgbaData = new byte[rgbaSize];
                 Marshal.Copy(ptr, rgbaData, 0, rgbaSize);
                 ptr += rgbaSize;
-                if (keyed)
-                {
-                    // Every frame uses the key of the first frame's first texel.
-                    key ??= FirstTexelKey(rgbaData, header.width, header.height);
-                    if (key != null) ApplyKey(rgbaData, key);
-                }
 
                 var texture = new Texture2D(header.width, header.height, TextureFormat.RGBA32, false)
                 {
