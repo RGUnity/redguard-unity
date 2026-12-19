@@ -103,12 +103,19 @@ Second = 176,400 bytes*/
         Debug.Assert(File.Exists(@filepath));
         //byte[] rgcue = System.IO.File.ReadAllBytes(@"E:\Games\Redguard\Redguard\REDGUARD.ins");
         string[] rgtextlines = System.IO.File.ReadAllLines(@filepath);
+
+        // Fix buzzing at the start of the track
+        if (rgtextlines[4] == "    INDEX 01 51:59:71")
+        {
+            rgtextlines[4] = "    INDEX 01 51:59:74";
+        }
+        
         //string rgtextcue = System.Convert.ToBase64String(rgcue);
         //split by 0d 0a
         char[] carriagereturn = { (char)0x0d, (char)0x0a };
         //string[] rgtextlines = rgtextcue.Split((char)0x0d);
         //skipping the first line
-        Debug.Log(rgtextlines[2]);
+        //Debug.Log(rgtextlines[2]);
         cdtoc.firstTrack = 1;
         cdtoc.lastTrack = (byte)((rgtextlines.Length - 1) / 2);
         cdtoc.trackContents = new CDAudioTrack[cdtoc.lastTrack];
