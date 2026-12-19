@@ -6,7 +6,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public static class RgmdDeserializer
+internal static class RgmdDeserializer
 {
     private const int RgmdMagic = 0x444D4752; // "RGMD"
     private static readonly int RobHeaderSize = Marshal.SizeOf<RgpreBindings.RobHeader>();
@@ -24,23 +24,9 @@ public static class RgmdDeserializer
         public byte imageId;
     }
 
-    public static List<(string name, Mesh mesh)> DeserializeRob(IntPtr bufferHandle, out int segmentCount, out int segmentsWithModel)
-    {
-        var data = DeserializeRobWithMaterials(bufferHandle, out segmentCount, out segmentsWithModel);
-        var result = new List<(string name, Mesh mesh)>(data.Count);
-        for (int i = 0; i < data.Count; i++)
-        {
-            result.Add((data[i].name, data[i].mesh));
-        }
-
-        return result;
-    }
-
-    public static List<(string name, Mesh mesh, SubmeshMaterialInfo[] materials)> DeserializeRobWithMaterials(IntPtr bufferHandle, out int segmentCount, out int segmentsWithModel)
+    public static List<(string name, Mesh mesh, SubmeshMaterialInfo[] materials)> DeserializeRob(IntPtr bufferHandle)
     {
         var result = new List<(string name, Mesh mesh, SubmeshMaterialInfo[] materials)>();
-        segmentCount = 0;
-        segmentsWithModel = 0;
 
         RgpreBindings.NativeBuffer buffer = RgpreBindings.ReadBuffer(bufferHandle);
         try
@@ -53,7 +39,7 @@ public static class RgmdDeserializer
             IntPtr ptr = buffer.data;
             IntPtr end = buffer.data + buffer.len;
             var robHeader = Marshal.PtrToStructure<RgpreBindings.RobHeader>(ptr);
-            segmentCount = robHeader.segmentCount;
+            int segmentCount = robHeader.segmentCount;
             ptr += RobHeaderSize;
 
             for (int i = 0; i < segmentCount; i++)
@@ -70,7 +56,6 @@ public static class RgmdDeserializer
                     continue;
                 }
 
-                segmentsWithModel++;
                 EnsureReadable(ptr, modelSize, end, $"ROB segment '{name}' RGMD payload");
 
                 var (mesh, materials, _) = ParseRgmdMesh(ptr, ptr + modelSize, name);
@@ -322,64 +307,6 @@ public static class RgmdDeserializer
         }
 
         return (mesh, submeshMaterials, frameCount);
-    }
-
-    public static (Mesh mesh, SubmeshMaterialInfo[] materials) CreateTextureVariant(
-        Mesh source, SubmeshMaterialInfo[] sourceMaterials, ushort textureOverride)
-    {
-        if (textureOverride == 0)
-            return (source, sourceMaterials);
-
-        // Clone the decoded source, including its blendshapes. This also supports
-        // animation sources embedded in ROB archives without a standalone file.
-        Mesh mesh = UnityEngine.Object.Instantiate(source);
-        mesh.name = source.name + ":tex" + textureOverride;
-        var materials = (SubmeshMaterialInfo[])sourceMaterials.Clone();
-        var uvs = mesh.uv;
-        var updated = new bool[uvs.Length];
-
-        for (int i = 0; i < materials.Length; i++)
-        {
-            var info = materials[i];
-            // Match rgpre's apply_texture_override: banks 0/1 and solid colors
-            // retain their source appearance; all other banks keep the image index.
-            if (info.isSolidColor || info.textureId < 2 || info.textureId == textureOverride)
-                continue;
-
-            Vector2 sourceSize = TextureSize(info.textureId, info.imageId);
-            Vector2 targetSize = TextureSize(textureOverride, info.imageId);
-            materials[i].textureId = textureOverride;
-            if (sourceSize == targetSize)
-                continue;
-
-            Vector2 scale = new Vector2(sourceSize.x / targetSize.x, sourceSize.y / targetSize.y);
-            // RGMD submeshes have disjoint vertex ranges. Triangle indices can
-            // repeat a vertex, which must be rescaled only once.
-            foreach (int vertex in mesh.GetIndices(i))
-            {
-                if (updated[vertex])
-                    continue;
-
-                // Native UVs are normalized and V-flipped: undo that normalization
-                // before using the replacement image's dimensions.
-                Vector2 uv = uvs[vertex];
-                uvs[vertex] = new Vector2(uv.x * scale.x, 1f - (1f - uv.y) * scale.y);
-                updated[vertex] = true;
-            }
-        }
-
-        mesh.uv = uvs;
-        return (mesh, materials);
-    }
-
-    private static Vector2 TextureSize(ushort textureId, byte imageId)
-    {
-        // Reuse the same decoded frames that CreateMaterials will bind. Native
-        // mesh serialization uses 1x1 when a texture's dimensions are unavailable.
-        var frames = FFITextureLoader.DecodeTextureAllFrames(textureId, imageId);
-        return frames != null && frames.Count > 0
-            ? new Vector2(frames[0].width, frames[0].height)
-            : Vector2.one;
     }
 
     private static string DecodeRobSegmentName(long rawName)

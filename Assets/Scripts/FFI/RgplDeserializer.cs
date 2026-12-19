@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using UnityEngine;
 
-public static class RgplDeserializer
+internal static class RgplDeserializer
 {
     private const int RgplMagic = 0x4C504752; // "RGPL"
     private static readonly int RgplHeaderSize = Marshal.SizeOf<RgpreBindings.RgplHeader>();

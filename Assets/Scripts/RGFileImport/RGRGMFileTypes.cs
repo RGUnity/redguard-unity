@@ -60,6 +60,9 @@ namespace RGFileImport
             public short unknown9;
             public short textureId;
             public int RAVCOffset;
+
+            // The engine compares the full signed fields at RAHD offsets 0x2D and 0x85.
+            public bool UsesStaticModel => RAANCount == 1 && RAGRMaxGroup == -1 && frameCount < 2;
         }
 
         public struct RGMMPOBItem

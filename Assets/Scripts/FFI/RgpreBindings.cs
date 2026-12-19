@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class RgpreBindings
+internal static class RgpreBindings
 {
     [StructLayout(LayoutKind.Sequential)]
     public struct ByteBuffer
