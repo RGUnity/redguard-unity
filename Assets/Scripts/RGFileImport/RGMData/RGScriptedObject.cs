@@ -139,17 +139,19 @@ public class RGScriptedObject : MonoBehaviour
          RGObjectStore.RemoveObject(objectId, objectName);
     }
 
-    public void AddLight()
+    private void EnablePointLight(int radius)
     {
-        GameObject lightGO = new GameObject();
-        Vector3 parentPosition;
-        Quaternion parentRotation;
-        this.transform.GetPositionAndRotation(out parentPosition, out parentRotation);
-        lightGO.transform.SetPositionAndRotation(parentPosition, parentRotation);
+        if (light == null)
+        {
+            var child = new GameObject("Light");
+            child.transform.SetParent(transform, false);
+            light = child.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.cullingMask &= ~LayerMask.GetMask("Terrain");
+        }
 
-        lightGO.transform.SetParent(this.transform);
-		light = lightGO.AddComponent<Light>();
-        light.cullingMask &= ~(1 << LayerMask.NameToLayer("Terrain"));
+        light.enabled = true;
+        light.range = radius * RedguardSceneTransform.SceneOffsetScale;
     }
 
     internal void InitializeModel(RGRGMFile.RGMMPOBItem placement)
@@ -234,24 +236,22 @@ public class RGScriptedObject : MonoBehaviour
             AttachStaticMesh(model.Mesh, model.Materials);
     }
 
-    private void InitializeLightModel(RGRGMFile.RGMMPOBItem placement)
-    {
-        type = ScriptedObjectType.scriptedobject_static;
-        LoadStaticModel(placement.scriptName);
-        AddLight();
-        light.type = LightType.Point;
-        light.intensity = (float)(placement.intensity)/10; // REDUCE LIGHT INTENSITY BECAUSE THEY LOOK TOO BRIGHT
-        light.range = (float)(placement.radius)/20.0f;
-
-    }
     private void InitializeLight(RGRGMFile.RGMMPOBItem placement)
     {
-        type = ScriptedObjectType.scriptedobject_light;
-        AddLight();
-        light.type = LightType.Point;
-        light.range = (float)(placement.radius)/20.0f;
-        light.color = new Color((float)(placement.red)/255.0f,(float)(placement.green)/255.0f,(float)(placement.blue)/255.0f);
+        EnablePointLight(placement.radius);
+        if (placement.type == RGRGMFile.ObjectType.object_lightobject)
+        {
+            type = ScriptedObjectType.scriptedobject_static;
+            LoadStaticModel(placement.scriptName);
+            light.intensity = placement.intensity / 10f;
+        }
+        else
+        {
+            type = ScriptedObjectType.scriptedobject_light;
+            light.color = new Color(placement.red / 255f, placement.green / 255f, placement.blue / 255f);
+        }
     }
+
     private void InitializeFlat(RGRGMFile.RGMMPOBItem placement)
     {
         type = ScriptedObjectType.scriptedobject_flat;
@@ -305,8 +305,6 @@ public class RGScriptedObject : MonoBehaviour
                 InitializeModel(placement);
                 break;
             case RGFileImport.RGRGMFile.ObjectType.object_lightobject:
-                InitializeLightModel(placement);
-                break;
             case RGFileImport.RGRGMFile.ObjectType.object_light:
                 InitializeLight(placement);
                 break;
@@ -1302,12 +1300,8 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         // i[0]: light radius
         // i[1]: light intensity
 
-        if(light == null)
-            AddLight();
-        light.enabled = true;
-        light.type = LightType.Point;
-        light.intensity = (float)(i[1]);
-        light.range = (float)(i[0])/20.0f;
+        EnablePointLight(i[0]);
+        light.intensity = i[1];
         return 0;
     }
     /*function 63*/
@@ -1318,7 +1312,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
 
         if (light == null)
             return 0;
-        light.range = (float)(i[0])/20.0f;
+        light.range = i[0] * RedguardSceneTransform.SceneOffsetScale;
         return 0;
     }
     /*function 64*/

@@ -64,14 +64,14 @@ internal sealed class AreaLoader
             return;
         }
 
-        var rgpl = RgplDeserializer.Deserialize(resultPtr);
+        var placements = RgplDeserializer.Deserialize(resultPtr);
 
         int skippedEmpty = 0;
         int skippedNoMesh = 0;
         int placed = 0;
         var missingModels = new HashSet<string>();
 
-        foreach (var placement in rgpl.placements)
+        foreach (var placement in placements)
         {
             string modelName = placement.modelName;
 
@@ -114,25 +114,9 @@ internal sealed class AreaLoader
             placed++;
         }
 
-        Debug.Log($"[FFI] {rgpl.placements.Count} placements, {rgpl.lights.Count} lights. Placed: {placed}, Skipped (empty): {skippedEmpty}, Skipped (no mesh): {skippedNoMesh}");
+        Debug.Log($"[FFI] {placements.Count} placements. Placed: {placed}, Skipped (empty): {skippedEmpty}, Skipped (no mesh): {skippedNoMesh}");
         if (missingModels.Count > 0)
             Debug.Log($"[FFI] Missing models: {string.Join(", ", missingModels)}");
-
-        CreateLights(rgpl.lights, objects);
-    }
-
-    private static void CreateLights(List<RgplDeserializer.LightData> lights, List<GameObject> objects)
-    {
-        foreach (var light in lights)
-        {
-            GameObject lightObj = new GameObject("Light_" + light.name);
-            Light lightComp = lightObj.AddComponent<Light>();
-            lightComp.type = LightType.Point;
-            lightComp.color = light.color;
-            lightComp.range = light.range;
-            lightObj.transform.position = light.position;
-            objects.Add(lightObj);
-        }
     }
 
     internal void LoadTerrain(List<GameObject> objects)
