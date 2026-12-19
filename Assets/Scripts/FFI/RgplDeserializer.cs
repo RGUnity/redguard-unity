@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using UnityEngine;
 
-public static class RgplDeserializer
+internal static class RgplDeserializer
 {
     private const int RgplMagic = 0x4C504752; // "RGPL"
     private static readonly int RgplHeaderSize = Marshal.SizeOf<RgpreBindings.RgplHeader>();
@@ -21,32 +21,15 @@ public static class RgplDeserializer
         public byte imageId;
     }
 
-    public struct LightData
+    public static List<Placement> Deserialize(IntPtr bufferHandle)
     {
-        public string name;
-        public Color color;
-        public Vector3 position;
-        public float range;
-    }
-
-    public struct RgplData
-    {
-        public List<Placement> placements;
-        public List<LightData> lights;
-    }
-
-    public static RgplData Deserialize(IntPtr bufferHandle)
-    {
-        var result = new RgplData();
-        result.placements = new List<Placement>();
-        result.lights = new List<LightData>();
-
+        var placements = new List<Placement>();
         RgpreBindings.NativeBuffer buffer = RgpreBindings.ReadBuffer(bufferHandle);
         try
         {
             if (buffer.data == IntPtr.Zero || buffer.len < RgplHeaderSize)
             {
-                return result;
+                return placements;
             }
 
             IntPtr ptr = buffer.data;
@@ -60,16 +43,15 @@ public static class RgplDeserializer
             }
 
             int placementCount = header.placementCount;
-            int lightCount = header.lightCount;
             ptr += RgplHeaderSize;
 
             for (int i = 0; i < placementCount; i++)
             {
-                EnsureReadable(ptr, RgplPlacementSize, end, "RGPL placement");
+                RgpreBindings.EnsureReadable(ptr, RgplPlacementSize, end, "RGPL placement");
                 var src = Marshal.PtrToStructure<RgpreBindings.RgplPlacement>(ptr);
                 ptr += RgplPlacementSize;
 
-                result.placements.Add(new Placement
+                placements.Add(new Placement
                 {
                     modelName = ReadFixedString(src.modelName),
                     sourceId = ReadFixedString(src.sourceId),
@@ -80,27 +62,16 @@ public static class RgplDeserializer
                 });
             }
 
-            for (int i = 0; i < lightCount; i++)
-            {
-                EnsureReadable(ptr, RgplLightSize, end, "RGPL light");
-                var src = Marshal.PtrToStructure<RgpreBindings.RgplLight>(ptr);
-                ptr += RgplLightSize;
-
-                result.lights.Add(new LightData
-                {
-                    name = ReadFixedString(ReadLightNameBytes(src)),
-                    color = new Color(src.r, src.g, src.b, 1f),
-                    position = RedguardSceneTransform.ReflectSceneLightPosition(new Vector3(src.posX, src.posY, src.posZ)),
-                    range = src.range
-                });
-            }
+            // Older plugins appended generic lights. Validate the tail for ABI
+            // compatibility. MPSL records require the original local shading rules.
+            RgpreBindings.EnsureReadable(ptr, checked(header.lightCount * RgplLightSize), end, "RGPL lights");
         }
         finally
         {
             RgpreBindings.FreeBuffer(buffer.handle);
         }
 
-        return result;
+        return placements;
     }
 
     private static string ReadFixedString(byte[] raw)
@@ -138,17 +109,4 @@ public static class RgplDeserializer
 
         return matrix;
     }
-
-    private static byte[] ReadLightNameBytes(RgpreBindings.RgplLight light)
-    {
-        byte[] name = new byte[32];
-        Buffer.BlockCopy(BitConverter.GetBytes(light.name0), 0, name, 0, 8);
-        Buffer.BlockCopy(BitConverter.GetBytes(light.name1), 0, name, 8, 8);
-        Buffer.BlockCopy(BitConverter.GetBytes(light.name2), 0, name, 16, 8);
-        Buffer.BlockCopy(BitConverter.GetBytes(light.name3), 0, name, 24, 8);
-        return name;
-    }
-
-    private static void EnsureReadable(IntPtr ptr, int bytesNeeded, IntPtr end, string label)
-        => RgpreBindings.EnsureReadable(ptr, bytesNeeded, end, label);
 }

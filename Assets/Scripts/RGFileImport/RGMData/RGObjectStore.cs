@@ -134,13 +134,13 @@ public class RGObjectStore
 
 
 // special objects
-    public static void AddPlayer(RGFileImport.RGRGMFile filergm,RGFileImport.RGRGMFile.RGMMPOBItem cyrus_data)
+    internal static void AddPlayer(ModelLoader loader, RGFileImport.RGRGMFile.RGMMPOBItem cyrus_data)
     {
         GameObject[] playerObjects = GameObject.FindGameObjectsWithTag("PlayerObject");
         player = playerObjects[0].GetComponent<RGScriptedObject>();
         if(player == null)
             player = playerObjects[0].AddComponent<RGScriptedObject>();
-        player.Instanciate(cyrus_data, filergm, "ISLAND");
+        player.Initialize(cyrus_data, loader);
         // player height is configured in the prefab, do not set it here
         player.transform.localPosition = new Vector3(0,2.1f,0);
         player.transform.localRotation = Quaternion.identity;

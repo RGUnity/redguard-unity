@@ -7,6 +7,13 @@ public static class WorldLoader
 {
     class WorldStateHost : MonoBehaviour
     {
+        private void OnDestroy()
+        {
+            loader?.Dispose();
+            loader = null;
+            playerLoaded = false;
+        }
+
         public bool hasActiveWorld;
         public int worldId;
         public int playerSpawnLocation;
@@ -23,6 +30,7 @@ public static class WorldLoader
 
     static bool SFXLoaded;
     static bool RTXLoaded;
+    static ModelLoader loader;
     static bool playerLoaded;
     static List<GameObject> loadedObjects;
 
@@ -78,7 +86,9 @@ public static class WorldLoader
         {
             UnityEngine.Object.Destroy(obj);
         }
-        FFIModelLoader.CloseWorldContext();
+        loadedObjects.Clear();
+        loader?.Dispose();
+        loader = null;
         Resources.UnloadUnusedAssets();
         RGObjectStore.Clear();
 
@@ -88,7 +98,7 @@ public static class WorldLoader
 
     public static bool LoadWorldIfRequested()
     {
-        if (!loadRequest.loadRequested && FFIModelLoader.CurrentWorldHandle == IntPtr.Zero)
+        if (!loadRequest.loadRequested && loader == null)
         {
             WorldStateHost host = EnsureStateHost();
             if (host.hasActiveWorld)
@@ -136,12 +146,6 @@ public static class WorldLoader
         // TODO: this should come from SYSTEM.INI
         RTX = "ENGLISH";
 
-        if (!FFIModelLoader.OpenWorldContext(worldData.worldId))
-        {
-            Debug.LogError("[FFI] Failed to open world context for worldId=" + worldData.worldId + ": " + RgpreBindings.GetLastErrorMessage());
-            return;
-        }
-
         // soundLoading
         if(!SFXLoaded)
         {
@@ -155,9 +159,19 @@ public static class WorldLoader
             RTXLoaded = true;
         }
 
-
-        // load in objects
-        loadedObjects = FFIModelLoader.LoadArea(RGM, COL, WLD);
+        loader?.Dispose();
+        loader = new ModelLoader();
+        try
+        {
+            loadedObjects = loader.LoadArea(RGM, COL, WLD, worldData.worldId);
+        }
+        catch (System.IO.IOException ex)
+        {
+            loader.Dispose();
+            loader = null;
+            Debug.LogError($"Failed to load world {worldData.worldId}: {ex.Message}");
+            return;
+        }
 
         WorldStateHost host = EnsureStateHost();
         host.hasActiveWorld = true;
@@ -166,25 +180,24 @@ public static class WorldLoader
         host.playerSpawnOrientation = playerSpawnOrientation;
 
         // load the player
-        LoadPlayer(RGM, COL, playerSpawnLocation, playerSpawnOrientation);
+        LoadPlayer(playerSpawnLocation, playerSpawnOrientation);
 
         for(int i = 0; i < WorldObjects[RGM].Count;i++)
         {
             
-            if (FFIModelLoader.ScriptedObjects.TryGetValue(WorldObjects[RGM][i], out RGScriptedObject scriptedObject))
+            if (loader.ScriptedObjects.TryGetValue(WorldObjects[RGM][i], out RGScriptedObject scriptedObject))
             {
                 scriptedObject.EnableScripting();
             }
         }
 
     }
-    static void LoadPlayer(string RGM, string COL, int playerSpawnLocation, int playerSpawnOrientation)
+    static void LoadPlayer(int playerSpawnLocation, int playerSpawnOrientation)
     {
         // only load player once, this is a bit of a hack, we should just clear it decently
         if(!playerLoaded)
         {
             // TODO: we need to account for gremlin too
-            RGFileImport.RGRGMFile filergm = FFIModelLoader.CurrentRgmData;
 
             // Create scripted object
             RGFileImport.RGRGMFile.RGMMPOBItem cyrus_data = new RGFileImport.RGRGMFile.RGMMPOBItem();
@@ -192,13 +205,10 @@ public static class WorldLoader
             cyrus_data.type = RGFileImport.RGRGMFile.ObjectType.object_3d;
             cyrus_data.scriptName = "CYRUS";
 
-            RGObjectStore.AddPlayer(filergm, cyrus_data);
+            RGObjectStore.AddPlayer(loader, cyrus_data);
             var addedPlayer = RGObjectStore.GetPlayer();
             if (addedPlayer != null)
             {
-                // If animations failed during Instanciate (e.g. anim store not ready),
-                // retry now that ReadAnim has run
-                addedPlayer.TryReinitAnimations(filergm, COL);
                 addedPlayer.EnableScripting();
                 // Match the old project/player controller startup by giving CYRUS
                 // an initial idle animation immediately after creation.
@@ -208,6 +218,10 @@ public static class WorldLoader
                 }
             }
             playerLoaded = true;
+        }
+        else
+        {
+            RGObjectStore.GetPlayer().Models = loader.Models;
         }
 
         Vector3 playerSpawnPos = Vector3.zero;

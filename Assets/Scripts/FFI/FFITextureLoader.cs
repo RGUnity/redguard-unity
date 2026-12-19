@@ -1,52 +1,32 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-public static class FFITextureLoader
+internal sealed class FFITextureLoader
 {
-    private const int PaletteHeaderSize = 8;
-    private const int PaletteColorCount = 256;
-    private const int PaletteStride = 3;
+    private readonly Dictionary<(ushort, byte), Texture2D> textureCache = new Dictionary<(ushort, byte), Texture2D>();
+    internal readonly Dictionary<(ushort, byte), List<Texture2D>> Frames = new Dictionary<(ushort, byte), List<Texture2D>>();
 
-    private static readonly Dictionary<string, Texture2D> textureCache = new Dictionary<string, Texture2D>();
-    private static readonly Dictionary<string, List<Texture2D>> allFramesCache = new Dictionary<string, List<Texture2D>>();
-    private static readonly Dictionary<string, Color32[]> paletteCache = new Dictionary<string, Color32[]>();
-
-    public static void ClearCache()
+    internal void Clear()
     {
-        foreach (var tex in textureCache.Values)
-        {
-            if (tex != null)
-                UnityEngine.Object.Destroy(tex);
-        }
-        foreach (var frames in allFramesCache.Values)
-        {
-            foreach (var tex in frames)
-            {
-                if (tex != null)
-                    UnityEngine.Object.Destroy(tex);
-            }
-        }
         textureCache.Clear();
-        allFramesCache.Clear();
-        paletteCache.Clear();
+        Frames.Clear();
     }
 
-    public static Texture2D DecodeTexture(ushort texbsiId, byte imageId)
+    internal Texture2D DecodeTexture(IntPtr world, ushort texbsiId, byte imageId)
     {
-        string cacheKey = FFIModelLoader.CurrentWorldContextKey + "_" + texbsiId + "_" + imageId;
+        var cacheKey = (texbsiId, imageId);
         if (textureCache.TryGetValue(cacheKey, out var cachedTexture))
             return cachedTexture;
 
-        if (FFIModelLoader.CurrentWorldHandle == IntPtr.Zero)
+        if (world == IntPtr.Zero)
         {
             Debug.LogWarning("[FFI] Cannot decode texture without an active world context.");
             return null;
         }
 
-        IntPtr resultPtr = RgpreBindings.DecodeTextureWorld(FFIModelLoader.CurrentWorldHandle, texbsiId, imageId);
+        IntPtr resultPtr = RgpreBindings.DecodeTextureWorld(world, texbsiId, imageId);
         if (resultPtr == IntPtr.Zero)
         {
             Debug.LogWarning("[FFI] Failed to decode texture TEXBSI." + texbsiId.ToString("D3") +
@@ -97,19 +77,19 @@ public static class FFITextureLoader
         return texture;
     }
 
-    public static List<Texture2D> DecodeTextureAllFrames(ushort texbsiId, byte imageId)
+    internal List<Texture2D> DecodeTextureAllFrames(IntPtr world, ushort texbsiId, byte imageId)
     {
-        string cacheKey = FFIModelLoader.CurrentWorldContextKey + "_" + texbsiId + "_" + imageId;
-        if (allFramesCache.TryGetValue(cacheKey, out var cached))
+        var cacheKey = (texbsiId, imageId);
+        if (Frames.TryGetValue(cacheKey, out var cached))
             return cached;
 
-        if (FFIModelLoader.CurrentWorldHandle == IntPtr.Zero)
+        if (world == IntPtr.Zero)
         {
             Debug.LogWarning("[FFI] Cannot decode texture frames without an active world context.");
             return null;
         }
 
-        IntPtr resultPtr = RgpreBindings.DecodeTextureAllFramesWorld(FFIModelLoader.CurrentWorldHandle, texbsiId, imageId);
+        IntPtr resultPtr = RgpreBindings.DecodeTextureAllFramesWorld(world, texbsiId, imageId);
         if (resultPtr == IntPtr.Zero)
         {
             Debug.LogWarning("[FFI] Failed to decode all frames for TEXBSI." + texbsiId.ToString("D3") +
@@ -163,50 +143,7 @@ public static class FFITextureLoader
             RgpreBindings.FreeBuffer(buffer.handle);
         }
 
-        allFramesCache[cacheKey] = frames;
+        Frames[cacheKey] = frames;
         return frames;
     }
-
-    public static Color GetPaletteColor(byte colorIndex, string paletteName)
-    {
-        if (TryGetPalette(paletteName, out Color32[] colors) && colorIndex < colors.Length)
-            return colors[colorIndex];
-
-        return Color.magenta;
-    }
-
-    private static bool TryGetPalette(string paletteName, out Color32[] colors)
-    {
-        if (paletteCache.TryGetValue(paletteName, out colors))
-            return true;
-
-        string artFolder = Game.pathManager.GetArtFolder();
-        string palettePath = ResolvePalettePath(artFolder, paletteName);
-        if (string.IsNullOrEmpty(palettePath))
-        {
-            colors = null;
-            return false;
-        }
-
-        byte[] bytes = File.ReadAllBytes(palettePath);
-        int dataOffset = bytes.Length >= PaletteHeaderSize + PaletteColorCount * PaletteStride ? PaletteHeaderSize : 0;
-        if (bytes.Length < dataOffset + PaletteColorCount * PaletteStride)
-        {
-            colors = null;
-            return false;
-        }
-
-        colors = new Color32[PaletteColorCount];
-        for (int i = 0; i < PaletteColorCount; i++)
-        {
-            int start = dataOffset + i * PaletteStride;
-            colors[i] = new Color32(bytes[start], bytes[start + 1], bytes[start + 2], 255);
-        }
-
-        paletteCache[paletteName] = colors;
-        return true;
-    }
-
-    private static string ResolvePalettePath(string artFolder, string paletteName)
-        => FFIPathUtils.ResolveFile(artFolder, paletteName, ".COL");
 }
