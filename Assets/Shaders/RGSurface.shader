@@ -3,6 +3,7 @@ Shader "Redguard/Basic Surface"
 	Properties
 	{
 		[MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+		_Cutoff("Alpha Cutoff", Range(0, 1)) = 0
 		[MainTexture] _BaseMap("Base Map", 2D) = "white" {}
 	}
 
@@ -55,6 +56,7 @@ Shader "Redguard/Basic Surface"
 
 			CBUFFER_START(UnityPerMaterial)
 				half4 _BaseColor;
+				half _Cutoff;
 				float4 _BaseMap_ST;
 			CBUFFER_END
 
@@ -123,7 +125,9 @@ Shader "Redguard/Basic Surface"
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
 
-				half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor * i.color;
+				half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+				clip(texel.a - _Cutoff);
+				half4 color = texel * _BaseColor * i.color;
 				color.rgb = MixFog(color.rgb, i.fogFactor);
 				return color;
 			}

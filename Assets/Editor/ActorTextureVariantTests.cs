@@ -95,6 +95,50 @@ public class ActorTextureVariantTests
         AssertGeometryUnchanged(source, variant.mesh);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PalmTextureClipsOnlyOnModelsRegardlessOfCacheOrder(bool terrainFirst)
+    {
+        AddTexture(357, 2, 64, 64);
+        var surfaces = new[] { new MaterialInfo { textureId = 357, imageId = 2 } };
+        var first = CreateMaterial(surfaces, terrainFirst);
+        var second = CreateMaterial(surfaces, !terrainFirst);
+
+        Assert.AreSame(first.mainTexture, second.mainTexture);
+        Assert.AreEqual(0.5f, CreateMaterial(surfaces, false).GetFloat("_Cutoff"));
+        Assert.AreEqual(0f, CreateMaterial(surfaces, true).GetFloat("_Cutoff"));
+    }
+
+    [Test]
+    public void FlatFlagBitOneSelectsFirstMatchingImageRecord()
+    {
+        var flat = new byte[1024 + 9];
+        flat[357 * 2] = 3;
+        // archive 357: image 0 keyed, image 2 unkeyed, then a later duplicate of image 2 that is ignored
+        new byte[] { 0, 2, 0, 2, 1, 0, 2, 3, 0 }.CopyTo(flat, 1024);
+
+        var keyed = FFIModelLoader.ReadFirstTexelKeyedImages(flat);
+
+        CollectionAssert.AreEquivalent(new[] { ((ushort)357, (byte)0) }, keyed);
+    }
+
+    [Test]
+    public void FirstStoredTexelKeysMatchingColorsOnly()
+    {
+        // 2x2 bottom-up rows: the first stored texel starts the last row.
+        byte[] rgba =
+        {
+            12, 56, 0, 255,   80, 80, 80, 255,
+            12, 56, 0, 255,   90, 90, 90, 255,
+        };
+
+        var key = FFITextureLoader.FirstTexelKey(rgba, 2, 2);
+        FFITextureLoader.ApplyKey(rgba, key);
+
+        CollectionAssert.AreEqual(new byte[] { 12, 56, 0 }, key);
+        CollectionAssert.AreEqual(new byte[] { 0, 255, 0, 255 }, new[] { rgba[3], rgba[7], rgba[11], rgba[15] });
+    }
+
     [Test]
     public void ZeroSkinKeepsOriginalResources()
     {
@@ -143,6 +187,15 @@ public class ActorTextureVariantTests
         return ((Mesh, MaterialInfo[], int))typeof(FFIModelLoader)
             .GetMethod("TryLoadModelFile", BindingFlags.NonPublic | BindingFlags.Static)
             .Invoke(null, new object[] { name, skin });
+    }
+
+    private Material CreateMaterial(MaterialInfo[] surfaces, bool terrain)
+    {
+        var material = ((List<Material>)typeof(FFIModelLoader)
+            .GetMethod("CreateMaterials", BindingFlags.NonPublic | BindingFlags.Static)
+            .Invoke(null, new object[] { surfaces, "", terrain }))[0];
+        owned.Add(material);
+        return material;
     }
 
     private void AddTexture(ushort bank, byte image, int width, int height)
