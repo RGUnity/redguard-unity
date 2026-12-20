@@ -29,7 +29,6 @@ internal sealed class ModelData
 
 internal sealed class ModelCache
 {
-    private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
     private Mesh flatQuadMesh;
     internal readonly FFITextureLoader Textures = new FFITextureLoader();
     private readonly Dictionary<string, ModelData> entries = new Dictionary<string, ModelData>(StringComparer.OrdinalIgnoreCase);
@@ -131,7 +130,6 @@ internal sealed class ModelCache
         var texture = Textures.DecodeTexture(World, bank, image);
         if (texture == null) return null;
         var material = new Material(FFIShaders.GetDefaultLit()) { mainTexture = texture };
-        material.SetFloat(Cutoff, 0.5f);
         return flats[(bank, image)] = new ModelData(EnsureFlatQuadMesh(), material);
     }
 
@@ -166,7 +164,7 @@ internal sealed class ModelCache
         return flatQuadMesh;
     }
 
-    internal List<Material> CreateMaterials(SubmeshMaterialInfo[] materialInfos, bool terrain = false)
+    internal List<Material> CreateMaterials(SubmeshMaterialInfo[] materialInfos)
     {
         int materialCount = materialInfos != null ? materialInfos.Length : 0;
         var materials = new List<Material>(Math.Max(materialCount, 1));
@@ -186,7 +184,7 @@ internal sealed class ModelCache
             if (info.isSolidColor)
                 matKey = "solid_" + info.solidColor.r + "_" + info.solidColor.g + "_" + info.solidColor.b;
             else
-                matKey = (terrain ? "terrain_" : "tex_") + info.textureId + "_" + info.imageId;
+                matKey = "tex_" + info.textureId + "_" + info.imageId;
 
             if (materialCache.TryGetValue(matKey, out Material cachedMat))
             {
@@ -206,9 +204,6 @@ internal sealed class ModelCache
                 if (frames != null && frames.Count > 0)
                 {
                     material.mainTexture = frames[0];
-                    // Terrain draws palette index zero as a solid color.
-                    if (!terrain)
-                        material.SetFloat(Cutoff, 0.5f);
 
                     for (int f = 0; f < frames.Count; f++)
                     {
