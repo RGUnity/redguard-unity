@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RGFileImport;
 
 public class ScriptData
 {
@@ -696,7 +695,7 @@ public static class RGRGMScriptStore
         // even if they are doing something else
         public int threadStart;
 
-        public RGMScript(int script_i, RGRGMFile.RGMRAHDItem RAHD, RGRGMFile.RGMRASTSection RAST, RGRGMFile.RGMRASBSection RASB, RGRGMFile.RGMRAVASection RAVA, RGRGMFile.RGMRASCSection RASC, RGRGMFile.RGMRAATSection RAAT, RGRGMFile.RGMRANMSection RANM)
+        public RGMScript(int script_i, RgmData.RGMRAHDItem RAHD, RgmData.RGMRASTSection RAST, RgmData.RGMRASBSection RASB, RgmData.RGMRAVASection RAVA, RgmData.RGMRASCSection RASC, RgmData.RGMRAATSection RAAT, RgmData.RGMRANMSection RANM)
         {
 
             char[] tmp_char_arr2 = new char[RAHD.RANMLength];
@@ -747,9 +746,9 @@ public static class RGRGMScriptStore
         }
         int rasbcnt;
         int []rasbofs;
-        RGRGMFile.RGMRAHDItem RAHDdat;
-        RGRGMFile.RGMRASTSection RASTdat;
-        RGRGMFile.RGMRASBSection RASBdat;
+        RgmData.RGMRAHDItem RAHDdat;
+        RgmData.RGMRASTSection RASTdat;
+        RgmData.RGMRASBSection RASBdat;
         public string DumpStrings()
         {
             string o = new string($"SCR:{scriptName}:");
@@ -1183,12 +1182,12 @@ public static class RGRGMScriptStore
         flags[368] = 0; // MapTimer	NUMBER	for Maiko making map
 
     }
-    static public void ReadScript(RGFileImport.RGRGMFile filergm)
+    static public void ReadScript(RgmData filergm)
     {
         SetDefaultFlagValues();
         Scripts = new Dictionary<string, RGMScript>();
         int i=0;
-        foreach(KeyValuePair<string,RGRGMFile.RGMRAHDItem> entry in filergm.RAHD.dict)
+        foreach(KeyValuePair<string,RgmData.RGMRAHDItem> entry in filergm.RAHD.dict)
         {
             RGMScript script = new RGMScript(i, entry.Value, filergm.RAST, filergm.RASB, filergm.RAVA, filergm.RASC, filergm.RAAT, filergm.RANM);
             Scripts.Add(entry.Value.scriptName, script);

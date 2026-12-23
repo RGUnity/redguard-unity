@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RGFileImport;
 using UnityEngine;
 
 
@@ -495,7 +494,7 @@ public static class RGRGMAnimStore
         public List<RGMRAANItem> RAANItems;
         public List<RGMRAGRItem> RAGRItems;
 
-        public RGMAnim(RGRGMFile.RGMRAHDItem RAHD, RGRGMFile.RGMRAANSection RAAN, RGRGMFile.RGMRAGRSection RAGR)
+        public RGMAnim(RgmData.RGMRAHDItem RAHD, RgmData.RGMRAANSection RAAN, RgmData.RGMRAGRSection RAGR)
         {
             MemoryReader memoryReader;
 
@@ -556,12 +555,12 @@ public static class RGRGMAnimStore
         }
     }
     static public Dictionary<string, RGMAnim> Anims; // key: RAHD.scriptName
-    static public void ReadAnim(RGFileImport.RGRGMFile filergm)
+    static public void ReadAnim(RgmData filergm)
     {
         if (Anims == null)
             Anims = new Dictionary<string, RGMAnim>();
 
-        foreach (KeyValuePair<string, RGRGMFile.RGMRAHDItem> entry in filergm.RAHD.dict)
+        foreach (KeyValuePair<string, RgmData.RGMRAHDItem> entry in filergm.RAHD.dict)
         {
             try
             {
