@@ -39,7 +39,7 @@ public class SceneLoader : MonoBehaviour
         }
 
         SwitchTextureFilterMode(FilterMode.Point);
-        WorldSky.Apply(gameObject, -1, RGM, WLD, COL);
+        WorldSky.Apply(gameObject, loader.Models.Textures, -1, RGM, WLD, COL);
         EnableAnimations(true);
 
         print("Loaded area: " + RGM);

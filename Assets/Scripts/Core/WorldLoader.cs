@@ -184,7 +184,7 @@ public static class WorldLoader
         host.playerSpawnLocation = playerSpawnLocation;
         host.playerSpawnOrientation = playerSpawnOrientation;
 
-        WorldSky.Apply(host.gameObject, worldData);
+        WorldSky.Apply(host.gameObject, loader.Models.Textures, worldData);
 
         // load the player
         LoadPlayer(playerSpawnLocation, playerSpawnOrientation);

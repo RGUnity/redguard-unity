@@ -21,6 +21,8 @@ internal readonly struct TextureOptions
     internal static readonly TextureOptions Screen = new TextureOptions(FilterMode.Point, TextureWrapMode.Clamp);
 }
 
+internal enum BsiColorMode { Palette, IndexMask }
+
 /// <summary>
 /// Decodes and caches images without choosing a shader or creating a material.
 /// Owners release the store with their area/UI; live Unity consumers retain their textures.
@@ -31,11 +33,14 @@ internal sealed class TextureStore
         = new Dictionary<(IntPtr, ushort, byte, TextureOptions), List<Texture2D>>();
     private readonly Dictionary<(string path, int frame, TextureOptions options), Texture2D> images
         = new Dictionary<(string, int, TextureOptions), Texture2D>();
+    private readonly Dictionary<(string path, string palette, BsiColorMode mode, TextureOptions options), (Texture2D Texture, float Scale)> bsiImages
+        = new Dictionary<(string, string, BsiColorMode, TextureOptions), (Texture2D, float)>();
 
     internal void Clear()
     {
         Frames.Clear();
         images.Clear();
+        bsiImages.Clear();
     }
 
     internal Texture2D DecodeTexture(IntPtr world, ushort bank, byte image, TextureOptions? options = null)
@@ -130,6 +135,33 @@ internal sealed class TextureStore
         {
             RgpreBindings.FreeBuffer(buffer.handle);
         }
+    }
+
+    internal (Texture2D Texture, float Scale) LoadBsi(string path, string palettePath,
+        BsiColorMode mode, TextureOptions options)
+    {
+        path = Path.GetFullPath(path);
+        string palette = mode == BsiColorMode.Palette ? Path.GetFullPath(palettePath) : string.Empty;
+        var key = (path, palette, mode, options);
+        if (bsiImages.TryGetValue(key, out var cached)) return cached;
+
+        var image = new BsiImage(File.ReadAllBytes(path));
+        var pixels = mode == BsiColorMode.Palette ? image.PalettePixels(File.ReadAllBytes(palette)) : null;
+        var texture = new Texture2D(image.Width, image.Height,
+            mode == BsiColorMode.IndexMask ? TextureFormat.R8 : TextureFormat.RGBA32, false, options.Linear)
+        {
+            name = Path.GetFileNameWithoutExtension(path),
+            filterMode = options.Filter,
+            wrapMode = options.Wrap
+        };
+        if (mode == BsiColorMode.IndexMask)
+            texture.LoadRawTextureData(image.Indices);
+        else
+            texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        var result = (texture, image.Scale);
+        bsiImages.Add(key, result);
+        return result;
     }
 
     private static int RgbaSize(int width, int height)

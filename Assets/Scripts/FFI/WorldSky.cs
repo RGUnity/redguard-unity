@@ -10,16 +10,18 @@ internal sealed class WorldSky : MonoBehaviour
 {
     private Material previous, material;
     private Texture2D clouds, sun;
+    private TextureStore textures;
+    private static readonly TextureOptions skyOptions = new TextureOptions(FilterMode.Bilinear, TextureWrapMode.Repeat, true);
 
-    internal static void Apply(GameObject owner, int worldId, string rgm, string wld, string col)
+    internal static void Apply(GameObject owner, TextureStore textures, int worldId, string rgm, string wld, string col)
     {
         if (worldId < 0 && !FFIWorldStore.TryFindWorldId(rgm, wld, col, out worldId))
             return;
         if (FFIWorldStore.GetWorldList().TryGetValue(worldId, out var world))
-            Apply(owner, world);
+            Apply(owner, textures, world);
     }
 
-    internal static void Apply(GameObject owner, FFIWorldStore.WorldData world)
+    internal static void Apply(GameObject owner, TextureStore textures, FFIWorldStore.WorldData world)
     {
         if (string.IsNullOrEmpty(world.skyBoxBSI) && string.IsNullOrEmpty(world.sunImage))
             return;
@@ -35,6 +37,7 @@ internal sealed class WorldSky : MonoBehaviour
 
         var sky = owner.GetComponent<WorldSky>() ?? owner.AddComponent<WorldSky>();
         sky.Clear();
+        sky.textures = textures;
         sky.previous = RenderSettings.skybox;
         sky.material = new Material(shader) { name = "Redguard world sky" };
         try
@@ -78,23 +81,24 @@ internal sealed class WorldSky : MonoBehaviour
         return false;
     }
 
-    private static byte[] ReadAsset(string stem, string extension)
+    private static string AssetPath(string stem, string extension)
     {
         string path = FFIPathUtils.ResolveFile(Game.pathManager.GetArtFolder(), stem, extension);
         if (path == null)
             throw new FileNotFoundException(stem + extension);
-        return File.ReadAllBytes(path);
+        return path;
     }
 
     private void LoadClouds(FFIWorldStore.WorldData world)
     {
         try
         {
-            var image = new SkyImage(ReadAsset(world.skyBoxBSI, ".BSI"));
-            clouds = image.CreateTexture(world.skyBoxBSI, ReadAsset(world.skyBoxBSI, ".COL"));
+            var image = textures.LoadBsi(AssetPath(world.skyBoxBSI, ".BSI"),
+                AssetPath(world.skyBoxBSI, ".COL"), BsiColorMode.Palette, skyOptions);
+            clouds = image.Texture;
             material.SetTexture("_Clouds", clouds);
             material.SetVector("_Plane", new Vector4(world.skyLevel == 0 ? -3500 : world.skyLevel,
-                world.skyScale == 0 ? 2000 : world.skyScale, image.Width, image.Height));
+                world.skyScale == 0 ? 2000 : world.skyScale, clouds.width, clouds.height));
 
             float direction = new System.Random().Next(2048) * (2f * Mathf.PI / 2048f);
             float speed = (world.skySpeed & 255) / 16f;
@@ -111,12 +115,13 @@ internal sealed class WorldSky : MonoBehaviour
     {
         try
         {
-            var image = new SkyImage(ReadAsset(world.sunImage, ".BSI"));
-            sun = image.CreateTexture(world.sunImage);
+            var image = textures.LoadBsi(AssetPath(world.sunImage, ".BSI"), null,
+                BsiColorMode.IndexMask, skyOptions);
+            sun = image.Texture;
             material.SetTexture("_Sun", sun);
             material.SetVector("_SunTint", (Color)world.sunTint);
             float scale = (world.sunScale == 0 ? 12800 : world.sunScale) / 100f * image.Scale;
-            material.SetVector("_SunSize", new Vector4(image.Width * scale, image.Height * scale, 0, 0));
+            material.SetVector("_SunSize", new Vector4(sun.width * scale, sun.height * scale, 0, 0));
             material.SetVector("_SunCenter", SunCenter(world.sunAngle, world.sunSkew));
         }
         catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
@@ -141,9 +146,9 @@ internal sealed class WorldSky : MonoBehaviour
         if (RenderSettings.skybox == material)
             RenderSettings.skybox = previous;
         Destroy(material);
-        Destroy(clouds);
-        Destroy(sun);
+        // The area's texture store owns these images; other consumers may share them.
         previous = material = null;
         clouds = sun = null;
+        textures = null;
     }
 }

@@ -186,7 +186,7 @@ public class ModelViewer : MonoBehaviour
         glTFExporter.colName = COL;
         glTFExporter.isAreaExport = true;
         glTFExporter.modelName = "";
-        WorldSky.Apply(gameObject, worldId, RGM, WLD, COL);
+        WorldSky.Apply(gameObject, loader.Models.Textures, worldId, RGM, WLD, COL);
 
         if (WLD.Equals(string.Empty))
         {

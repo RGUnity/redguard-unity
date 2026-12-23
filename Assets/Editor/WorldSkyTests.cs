@@ -40,7 +40,7 @@ public class WorldSkyTests
     [Test]
     public void SkyUsesExternalPaletteAndKeepsIndexZeroOpaque()
     {
-        var image = new SkyImage(Frame());
+        var image = new BsiImage(Frame());
         var palette = new byte[776];
         palette[0] = 8;
         palette[1] = 3;
@@ -51,8 +51,8 @@ public class WorldSkyTests
 
         Assert.AreEqual(1f, image.Scale);
         CollectionAssert.AreEqual(new[] { new Color32(71, 0, 0, 255), new Color32(0, 90, 0, 255) },
-            image.SkyPixels(palette));
-        Assert.Throws<InvalidDataException>(() => image.SkyPixels(new byte[768]));
+            image.PalettePixels(palette));
+        Assert.Throws<InvalidDataException>(() => image.PalettePixels(new byte[768]));
     }
 
     [Test]
@@ -60,7 +60,7 @@ public class WorldSkyTests
     {
         var frame = Frame();
         System.Array.Resize(ref frame, frame.Length - 1);
-        Assert.Throws<InvalidDataException>(() => new SkyImage(frame));
+        Assert.Throws<InvalidDataException>(() => new BsiImage(frame));
     }
 
     private static byte[] Frame()

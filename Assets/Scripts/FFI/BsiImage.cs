@@ -5,13 +5,13 @@ using UnityEngine;
 
 // The pinned rgpre plugin exposes TEXBSI banks only. The standalone Glide
 // sky and sun files each contain a single raw indexed frame.
-internal sealed class SkyImage
+internal sealed class BsiImage
 {
     internal readonly int Width, Height;
     internal readonly float Scale;
-    private readonly byte[] indices;
+    internal readonly byte[] Indices;
 
-    internal SkyImage(byte[] bsi)
+    internal BsiImage(byte[] bsi)
     {
         using var reader = new BinaryReader(new MemoryStream(bsi));
         while (reader.BaseStream.Position + 8 <= bsi.Length)
@@ -21,7 +21,7 @@ internal sealed class SkyImage
             int length = System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32());
             long end = reader.BaseStream.Position + length;
             if (length < 0 || end > bsi.Length)
-                throw new InvalidDataException("Invalid sky BSI chunk length.");
+                throw new InvalidDataException("Invalid BSI chunk length.");
 
             if (tag == "BHDR" && length == 26)
             {
@@ -34,50 +34,33 @@ internal sealed class SkyImage
                 int scale = reader.ReadUInt16();
                 Scale = scale == 0 ? 1f : scale / 256f;
                 if (frames != 1 || reader.ReadUInt16() != 0)
-                    throw new InvalidDataException("Expected a single uncompressed sky frame.");
+                    throw new InvalidDataException("Expected a single uncompressed BSI frame.");
             }
             else if (tag == "DATA")
             {
                 if (Width <= 0 || Height <= 0 || length != Width * Height)
-                    throw new InvalidDataException("Invalid sky BSI dimensions.");
-                indices = reader.ReadBytes(length);
+                    throw new InvalidDataException("Invalid BSI dimensions.");
+                Indices = reader.ReadBytes(length);
                 return;
             }
             reader.BaseStream.Position = end;
         }
-        throw new InvalidDataException("Missing sky BSI frame.");
+        throw new InvalidDataException("Missing BSI frame.");
     }
 
-    internal Color32[] SkyPixels(byte[] palette)
+    internal Color32[] PalettePixels(byte[] palette)
     {
         if (palette.Length != 776 || BitConverter.ToInt32(palette, 0) != 776 ||
             BitConverter.ToInt32(palette, 4) != 0xB123)
-            throw new InvalidDataException("Invalid sky COL palette.");
+            throw new InvalidDataException("Invalid COL palette.");
 
-        var pixels = new Color32[indices.Length];
+        var pixels = new Color32[Indices.Length];
         for (int i = 0; i < pixels.Length; i++)
         {
-            int offset = 8 + 3 * indices[i];
+            int offset = 8 + 3 * Indices[i];
             pixels[i] = new Color32(palette[offset], palette[offset + 1], palette[offset + 2], 255);
         }
         return pixels;
     }
 
-    internal Texture2D CreateTexture(string name, byte[] palette = null)
-    {
-        // Keep encoded sky RGB for Glide filtering. Sun indices are opacity.
-        var pixels = palette == null ? null : SkyPixels(palette);
-        var texture = new Texture2D(Width, Height, pixels == null ? TextureFormat.R8 : TextureFormat.RGBA32, false, true)
-        {
-            name = name,
-            filterMode = FilterMode.Bilinear,
-            wrapMode = TextureWrapMode.Repeat
-        };
-        if (pixels == null)
-            texture.LoadRawTextureData(indices);
-        else
-            texture.SetPixels32(pixels);
-        texture.Apply(false, true);
-        return texture;
-    }
 }
