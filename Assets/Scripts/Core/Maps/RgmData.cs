@@ -273,4 +273,3 @@ public class RgmData
         MPSZ.items = new List<RGMMPSZItem>();
     }
 }
-
