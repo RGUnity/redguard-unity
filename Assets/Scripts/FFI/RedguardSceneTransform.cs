@@ -23,9 +23,6 @@ public static class RedguardSceneTransform
             -offsetY * SceneOffsetScale,
             -offsetZ * SceneOffsetScale);
 
-    public static Vector3 ReflectSceneLightPosition(Vector3 position)
-        => new Vector3(-position.x, position.y, position.z);
-
     public static Vector3 ReflectVertex(Vector3 vertex)
         => new Vector3(-vertex.x, vertex.y, vertex.z);
 

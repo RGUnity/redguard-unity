@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using MaterialInfo = RgmdDeserializer.SubmeshMaterialInfo;
@@ -9,31 +8,15 @@ using Object = UnityEngine.Object;
 public class ActorTextureVariantTests
 {
     private readonly List<Object> owned = new List<Object>();
-    private readonly Dictionary<string, List<Texture2D>> previousFrames = new Dictionary<string, List<Texture2D>>();
-    private readonly List<string> modelKeys = new List<string>();
+    private ModelCache cache;
 
-    private static Dictionary<string, List<Texture2D>> TextureFrames =>
-        (Dictionary<string, List<Texture2D>>)typeof(FFITextureLoader)
-            .GetField("allFramesCache", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
-
-    private static Dictionary<string, (Mesh mesh, MaterialInfo[] materials, int frameCount)> Models =>
-        (Dictionary<string, (Mesh, MaterialInfo[], int)>)typeof(FFIModelLoader)
-            .GetField("meshCache", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    [SetUp]
+    public void SetUp() => cache = new ModelCache();
 
     [TearDown]
     public void TearDown()
     {
-        foreach (var entry in previousFrames)
-        {
-            if (entry.Value == null)
-                TextureFrames.Remove(entry.Key);
-            else
-                TextureFrames[entry.Key] = entry.Value;
-        }
-        previousFrames.Clear();
-        foreach (string key in modelKeys)
-            Models.Remove(key);
-        modelKeys.Clear();
+        cache.Clear();
         foreach (Object item in owned)
             Object.DestroyImmediate(item);
         owned.Clear();
@@ -59,7 +42,7 @@ public class ActorTextureVariantTests
         AddTexture((ushort)skin, 11, 64, 32);
         AddTexture((ushort)skin, 13, 64, 32);
 
-        var variant = RgmdDeserializer.CreateTextureVariant(source, materials, (ushort)skin);
+        var variant = cache.CreateTextureVariant(source, materials, (ushort)skin);
         owned.Add(variant.mesh);
 
         for (int i = 0; i < 4; i++)
@@ -84,7 +67,7 @@ public class ActorTextureVariantTests
         AddTexture(454, 13, 32, 64);
         var originalUvs = source.uv;
 
-        var variant = RgmdDeserializer.CreateTextureVariant(source, materials, 454);
+        var variant = cache.CreateTextureVariant(source, materials, 454);
         owned.Add(variant.mesh);
 
         // Native UVs are (pixelX / width, 1 - pixelY / height), including wrapping.
@@ -100,7 +83,7 @@ public class ActorTextureVariantTests
     {
         var source = MakeMesh(1);
         var materials = new[] { new MaterialInfo { textureId = 453, imageId = 13 } };
-        var result = RgmdDeserializer.CreateTextureVariant(source, materials, 0);
+        var result = cache.CreateTextureVariant(source, materials, 0);
         Assert.AreSame(source, result.mesh);
         Assert.AreSame(materials, result.materials);
     }
@@ -114,48 +97,108 @@ public class ActorTextureVariantTests
         AddTexture(445, 13, 32, 64);
         AddTexture(454, 13, 128, 16);
         string name = "ACTOR_TEXTURE_TEST_" + Guid.NewGuid().ToString("N");
-        string key = string.IsNullOrEmpty(FFIModelLoader.CurrentWorldContextKey)
-            ? name : FFIModelLoader.CurrentWorldContextKey + "::" + name;
-        Models.Add(key, (source, materials, 2));
-        modelKeys.AddRange(new[] { key, key + "::tex:445", key + "::tex:454" });
+        cache.AddSegment(name, source, materials);
 
         // No file exists for this source: ROB-only cached models must work too.
-        var first = LoadCached(name, 445);
-        owned.Add(first.mesh);
-        var second = LoadCached(name, 454);
-        owned.Add(second.mesh);
-        var again = LoadCached(name.ToLowerInvariant(), 445);
-        Assert.AreSame(first.mesh, again.mesh);
-        Assert.AreSame(first.materials, again.materials);
-        Assert.AreNotSame(first.mesh, second.mesh);
-        Assert.AreNotSame(source, first.mesh);
-        Assert.AreEqual(445, first.materials[0].textureId);
-        Assert.AreEqual(454, second.materials[0].textureId);
-        Assert.AreEqual(2, first.frameCount);
-        Assert.AreSame(source, LoadCached(name, 0).mesh);
-        Assert.AreSame(source, LoadCached(name, -1).mesh);
-        AssertGeometryUnchanged(source, first.mesh);
-        AssertGeometryUnchanged(source, second.mesh);
+        var first = cache.Find(name, 445);
+        owned.Add(first.Mesh);
+        var second = cache.Find(name, 454);
+        owned.Add(second.Mesh);
+        var again = cache.Find(name.ToLowerInvariant(), 445);
+        Assert.AreSame(first.Mesh, again.Mesh);
+        Assert.AreSame(first.Surfaces, again.Surfaces);
+        Assert.AreNotSame(first.Mesh, second.Mesh);
+        Assert.AreNotSame(source, first.Mesh);
+        Assert.AreEqual(445, first.Surfaces[0].textureId);
+        Assert.AreEqual(454, second.Surfaces[0].textureId);
+        Assert.AreEqual(2, first.Mesh.blendShapeCount);
+        Assert.AreSame(source, cache.Find(name, 0).Mesh);
+        Assert.AreSame(source, cache.Find(name, -1).Mesh);
+        AssertGeometryUnchanged(source, first.Mesh);
+        AssertGeometryUnchanged(source, second.Mesh);
     }
 
-    private static (Mesh mesh, MaterialInfo[] materials, int frameCount) LoadCached(string name, short skin)
+    [TestCase(0, 0, 0, true, false)]   // Direct static placement of a shared animation source
+    [TestCase(1, -1, 1, true, false)]  // RAHD static shortcut
+    [TestCase(1, -1, 2, true, true)]
+    [TestCase(1, 255, 1, true, true)]  // Only the full signed -1 selects the shortcut
+    [TestCase(1, 0, 2, false, false)]  // No blend shapes to animate
+    public void ActorRendererFollowsModelUse(int count, int prefix, int frames, bool hasShapes, bool animated)
     {
-        return ((Mesh, MaterialInfo[], int))typeof(FFIModelLoader)
-            .GetMethod("TryLoadModelFile", BindingFlags.NonPublic | BindingFlags.Static)
-            .Invoke(null, new object[] { name, skin });
+        string name = "RENDER_" + Guid.NewGuid().ToString("N");
+        var mesh = MakeMesh(1);
+        if (!hasShapes)
+            mesh.ClearBlendShapes();
+        cache.AddSegment(name, mesh, Array.Empty<MaterialInfo>());
+
+        var go = new GameObject(name);
+        owned.Insert(0, go);
+        var actor = go.AddComponent<RGScriptedObject>();
+        // This isolated actor never registers with the global object store.
+        GC.SuppressFinalize(actor);
+        actor.RAHDData = new RgmData.RGMRAHDItem
+        {
+            RAANCount = count, RAGRMaxGroup = prefix, frameCount = frames
+        };
+        var data = new RGRGMAnimStore.RGMAnim(actor.RAHDData, default, default);
+        if (count > 0)
+            data.RAANItems.Add(new RGRGMAnimStore.RGMAnim.RGMRAANItem { modelFile = name });
+
+        var previous = RGRGMAnimStore.Anims;
+        try
+        {
+            RGRGMAnimStore.Anims = new Dictionary<string, RGRGMAnimStore.RGMAnim> { [name] = data };
+            actor.Models = cache;
+            actor.InitializeModel(new RgmData.RGMMPOBItem
+            {
+                scriptName = name, modelName = count == 0 ? name : string.Empty
+            });
+        }
+        finally
+        {
+            RGRGMAnimStore.Anims = previous;
+        }
+
+        var renderer = go.GetComponent<Renderer>();
+        Assert.IsNotNull(renderer);
+        owned.AddRange(renderer.sharedMaterials);
+        Assert.AreEqual(1, go.GetComponents<Renderer>().Length);
+        Assert.AreEqual(animated, renderer is SkinnedMeshRenderer);
+        Assert.AreEqual(animated, actor.type == RGScriptedObject.ScriptedObjectType.scriptedobject_animated);
+        if (!animated)
+        {
+            Assert.IsInstanceOf<MeshRenderer>(renderer);
+            Assert.AreSame(mesh, go.GetComponent<MeshFilter>().sharedMesh);
+        }
+        var collider = go.GetComponent<MeshCollider>();
+        Assert.AreSame(mesh, collider.sharedMesh);
+        actor.HideMe(0, false, Array.Empty<int>());
+        Assert.IsFalse(renderer.enabled);
+        Assert.IsFalse(collider.enabled);
+        actor.ShowMe(0, false, Array.Empty<int>());
+        Assert.IsTrue(renderer.enabled);
+        Assert.IsTrue(collider.enabled);
+    }
+
+    [Test]
+    public void DisposingOneLoaderLeavesOtherModelCachesAlone()
+    {
+        using var first = new ModelLoader();
+        using var other = new ModelLoader();
+        var mesh = MakeMesh(1);
+        var model = other.Models.AddSegment("SHARED", mesh, Array.Empty<MaterialInfo>());
+        Assert.IsNull(first.Models.Find("SHARED"));
+        first.Dispose();
+        first.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => first.Load3D("SHARED", "TEST"));
+        Assert.AreSame(model, other.Models.Find("shared"));
     }
 
     private void AddTexture(ushort bank, byte image, int width, int height)
     {
-        string key = FFIModelLoader.CurrentWorldContextKey + "_" + bank + "_" + image;
-        if (!previousFrames.ContainsKey(key))
-        {
-            TextureFrames.TryGetValue(key, out var previous);
-            previousFrames.Add(key, previous);
-        }
         var texture = new Texture2D(width, height);
         owned.Add(texture);
-        TextureFrames[key] = new List<Texture2D> { texture };
+        cache.Textures.Frames[(cache.World, bank, image, TextureOptions.Surface)] = new List<Texture2D> { texture };
     }
 
     private Mesh MakeMesh(int submeshes)

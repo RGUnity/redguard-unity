@@ -39,17 +39,6 @@ public class LoadWorld : MonoBehaviour
     void Update()
     {
         WorldLoader.LoadWorldIfRequested();
-/*
-        if(Input.GetKeyUp("space"))
-            Game.uiManager.HideLoadingScreen();
-        if(Input.GetKeyDown("space"))
-        {
-            Material loadScreenMat = FFIGxaLoader.GetMaterial_GXA("ISLAND", 0);
-            if (loadScreenMat != null)
-            {
-                Game.uiManager.ShowLoadingScreen(loadScreenMat.mainTexture);
-            }
-        }
-*/
+
     }
 }

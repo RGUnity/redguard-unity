@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class PlayerMeshLoader : MonoBehaviour
 {
+    private ModelLoader loader;
+
+    private void OnDestroy() => loader?.Dispose();
+
     [SerializeField] private GameObject meshParent;
     [SerializeField] private GameObject placeholder;
     private GameObject playerMesh;
@@ -16,7 +20,10 @@ public class PlayerMeshLoader : MonoBehaviour
 
     public void Spawn3DC(string f3Dname, string colname)
     {
-        playerMesh = FFIModelLoader.Load3DC(f3Dname, colname);
+        Destroy(playerMesh);
+        loader?.Dispose();
+        loader = new ModelLoader();
+        playerMesh = loader.Load3DC(f3Dname, colname);
 
         playerMesh.transform.SetParent(meshParent.transform);
         playerMesh.transform.localPosition = Vector3.zero;
