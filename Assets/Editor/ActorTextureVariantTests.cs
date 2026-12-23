@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
-using RGFileImport;
 using UnityEngine;
 using MaterialInfo = RgmdDeserializer.SubmeshMaterialInfo;
 using Object = UnityEngine.Object;
@@ -137,7 +136,7 @@ public class ActorTextureVariantTests
         var actor = go.AddComponent<RGScriptedObject>();
         // This isolated actor never registers with the global object store.
         GC.SuppressFinalize(actor);
-        actor.RAHDData = new RGRGMFile.RGMRAHDItem
+        actor.RAHDData = new RgmData.RGMRAHDItem
         {
             RAANCount = count, RAGRMaxGroup = prefix, frameCount = frames
         };
@@ -150,7 +149,7 @@ public class ActorTextureVariantTests
         {
             RGRGMAnimStore.Anims = new Dictionary<string, RGRGMAnimStore.RGMAnim> { [name] = data };
             actor.Models = cache;
-            actor.InitializeModel(new RGRGMFile.RGMMPOBItem
+            actor.InitializeModel(new RgmData.RGMMPOBItem
             {
                 scriptName = name, modelName = count == 0 ? name : string.Empty
             });
@@ -199,7 +198,7 @@ public class ActorTextureVariantTests
     {
         var texture = new Texture2D(width, height);
         owned.Add(texture);
-        cache.Textures.Frames[(bank, image)] = new List<Texture2D> { texture };
+        cache.Textures.Frames[(cache.World, bank, image, TextureOptions.Surface)] = new List<Texture2D> { texture };
     }
 
     private Mesh MakeMesh(int submeshes)

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RGFileImport;
 using UnityEngine;
 
 public class RGObjectStore
@@ -134,7 +133,7 @@ public class RGObjectStore
 
 
 // special objects
-    internal static void AddPlayer(ModelLoader loader, RGFileImport.RGRGMFile.RGMMPOBItem cyrus_data)
+    internal static void AddPlayer(ModelLoader loader, RgmData.RGMMPOBItem cyrus_data)
     {
         GameObject[] playerObjects = GameObject.FindGameObjectsWithTag("PlayerObject");
         player = playerObjects[0].GetComponent<RGScriptedObject>();

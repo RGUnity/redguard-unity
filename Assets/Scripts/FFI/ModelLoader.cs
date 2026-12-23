@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using RGFileImport;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Assembly-CSharp-Editor")]
 
@@ -17,7 +16,7 @@ public sealed class ModelLoader : IDisposable
     private bool disposed;
     internal readonly ModelCache Models = new ModelCache();
     internal readonly Dictionary<uint, RGScriptedObject> ScriptedObjects = new Dictionary<uint, RGScriptedObject>();
-    internal RGRGMFile Map { get; private set; }
+    internal RgmData Map { get; private set; }
 
     public GameObject Load3D(string name, string paletteName) => LoadModel(name, ".3D", paletteName);
     public GameObject Load3DC(string name, string paletteName) => LoadModel(name, ".3DC", paletteName);
@@ -68,7 +67,7 @@ public sealed class ModelLoader : IDisposable
                 }
             }
 
-            Map = new RGRGMFile();
+            Map = new RgmData();
             var scene = new AreaLoader(this);
             if (!string.IsNullOrEmpty(areaName))
             {

@@ -30,7 +30,7 @@ internal sealed class ModelData
 internal sealed class ModelCache
 {
     private Mesh flatQuadMesh;
-    internal readonly FFITextureLoader Textures = new FFITextureLoader();
+    internal readonly TextureStore Textures = new TextureStore();
     private readonly Dictionary<string, ModelData> entries = new Dictionary<string, ModelData>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<(string name, ModelData model)>> archives =
         new Dictionary<string, List<(string, ModelData)>>(StringComparer.OrdinalIgnoreCase);

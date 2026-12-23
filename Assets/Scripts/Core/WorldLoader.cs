@@ -12,6 +12,7 @@ public static class WorldLoader
             loader?.Dispose();
             loader = null;
             playerLoaded = false;
+            loadingTextures.Clear();
         }
 
         public bool hasActiveWorld;
@@ -31,6 +32,7 @@ public static class WorldLoader
     static bool SFXLoaded;
     static bool RTXLoaded;
     static ModelLoader loader;
+    static readonly TextureStore loadingTextures = new TextureStore();
     static bool playerLoaded;
     static List<GameObject> loadedObjects;
 
@@ -73,10 +75,12 @@ public static class WorldLoader
         host.playerSpawnLocation = playerSpawnLocation;
         host.playerSpawnOrientation = playerSpawnOrientation;
 
-        Material loadScreenMat = FFIGxaLoader.GetMaterial_GXA(loadRequest.worldData.loadScreen, 0);
-        if (loadScreenMat != null)
+        string loadScreenPath = FFIPathUtils.ResolveFile(Game.pathManager.GetSystemFolder(),
+            loadRequest.worldData.loadScreen, ".GXA");
+        Texture2D loadScreen = loadingTextures.LoadGxa(loadScreenPath, 0);
+        if (loadScreen != null)
         {
-            Game.uiManager.ShowLoadingScreen(loadScreenMat.mainTexture);
+            Game.uiManager.ShowLoadingScreen(loadScreen);
         }
 
     }
@@ -200,9 +204,9 @@ public static class WorldLoader
             // TODO: we need to account for gremlin too
 
             // Create scripted object
-            RGFileImport.RGRGMFile.RGMMPOBItem cyrus_data = new RGFileImport.RGRGMFile.RGMMPOBItem();
+            RgmData.RGMMPOBItem cyrus_data = new RgmData.RGMMPOBItem();
             cyrus_data.id = 0x1337;
-            cyrus_data.type = RGFileImport.RGRGMFile.ObjectType.object_3d;
+            cyrus_data.type = RgmData.ObjectType.object_3d;
             cyrus_data.scriptName = "CYRUS";
 
             RGObjectStore.AddPlayer(loader, cyrus_data);

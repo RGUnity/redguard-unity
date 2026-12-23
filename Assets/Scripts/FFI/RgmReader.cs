@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using RGFileImport;
 
 internal sealed class RgmReader
 {
     private readonly IntPtr world;
-    private readonly RGRGMFile map;
+    private readonly RgmData map;
 
-    internal RgmReader(IntPtr world, RGRGMFile map)
+    internal RgmReader(IntPtr world, RgmData map)
     {
         this.world = world;
         this.map = map;
@@ -45,7 +44,7 @@ internal sealed class RgmReader
         return RgpreBindings.ExtractBytesAndFree(ptr);
     }
 
-    internal IEnumerable<RGRGMFile.RGMMPOBItem> ReadActors()
+    internal IEnumerable<RgmData.RGMMPOBItem> ReadActors()
     {
         PopulateRawSections();
         ParseRAHD(GetSection("RAHD"));
@@ -72,7 +71,7 @@ internal sealed class RgmReader
             int posZ = ReadLegacyShiftedInt24(reader);
             reader.ReadByte();
 
-            map.MPMK.items.Add(new RGRGMFile.RGMMPMKItem
+            map.MPMK.items.Add(new RgmData.RGMMPMKItem
             {
                 posX = posX,
                 posY = posY,
@@ -132,11 +131,11 @@ internal sealed class RgmReader
         if (ralcBytes != null && ralcBytes.Length >= RalcItemSize)
         {
             int count = ralcBytes.Length / RalcItemSize;
-            map.RALC.items = new List<RGRGMFile.RGMRALCItem>(count);
+            map.RALC.items = new List<RgmData.RGMRALCItem>(count);
             for (int i = 0; i < count; i++)
             {
                 int off = i * RalcItemSize;
-                map.RALC.items.Add(new RGRGMFile.RGMRALCItem
+                map.RALC.items.Add(new RgmData.RGMRALCItem
                 {
                     offsetX = BitConverter.ToInt32(ralcBytes, off),
                     offsetY = BitConverter.ToInt32(ralcBytes, off + 4),
@@ -157,7 +156,7 @@ internal sealed class RgmReader
         uint numItems = (uint)reader.ReadInt32();
         for (int i = 0; i < (int)numItems; i++)
         {
-            var item = new RGRGMFile.RGMRAHDItem();
+            var item = new RgmData.RGMRAHDItem();
             item.index = i;
             item.unknown0 = reader.ReadInt32();
             item.unknown1 = reader.ReadInt32();
@@ -207,7 +206,7 @@ internal sealed class RgmReader
         }
     }
 
-    private static IEnumerable<RGRGMFile.RGMMPOBItem> ReadPlacements(byte[] mpobBytes)
+    private static IEnumerable<RgmData.RGMMPOBItem> ReadPlacements(byte[] mpobBytes)
     {
         if (mpobBytes == null || mpobBytes.Length <= 4)
         {
@@ -218,9 +217,9 @@ internal sealed class RgmReader
         uint numItems = (uint)reader.ReadInt32();
         for (int i = 0; i < (int)numItems; i++)
         {
-            var mpob = new RGRGMFile.RGMMPOBItem();
+            var mpob = new RgmData.RGMMPOBItem();
             mpob.id = (uint)reader.ReadInt32();                     // 4 bytes
-            mpob.type = (RGRGMFile.ObjectType)reader.ReadByte();    // 1 byte
+            mpob.type = (RgmData.ObjectType)reader.ReadByte();    // 1 byte
             mpob.isActive = reader.ReadByte();                      // isActive 1 byte
 
             char[] scriptChars = reader.ReadChars(9);               // 9 bytes

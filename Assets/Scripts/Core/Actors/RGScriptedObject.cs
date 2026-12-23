@@ -1,7 +1,6 @@
 using System;
 using System.Text;
 using System.Collections.Generic;
-using RGFileImport;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -130,7 +129,7 @@ public class RGScriptedObject : MonoBehaviour
     static int FUNC_CNT = 367;
     public Func<uint, bool, int[], int>[] functions;
 
-    public RGFileImport.RGRGMFile.RGMRAHDItem RAHDData;
+    public RgmData.RGMRAHDItem RAHDData;
 
     ~RGScriptedObject()
     {
@@ -154,7 +153,7 @@ public class RGScriptedObject : MonoBehaviour
         light.range = radius * RedguardSceneTransform.SceneOffsetScale;
     }
 
-    internal void InitializeModel(RGRGMFile.RGMMPOBItem placement)
+    internal void InitializeModel(RgmData.RGMMPOBItem placement)
     {
         type = ScriptedObjectType.scriptedobject_static;
         animations = null;
@@ -236,10 +235,10 @@ public class RGScriptedObject : MonoBehaviour
             AttachStaticMesh(model.Mesh, model.Materials);
     }
 
-    private void InitializeLight(RGRGMFile.RGMMPOBItem placement)
+    private void InitializeLight(RgmData.RGMMPOBItem placement)
     {
         EnablePointLight(placement.radius);
-        if (placement.type == RGRGMFile.ObjectType.object_lightobject)
+        if (placement.type == RgmData.ObjectType.object_lightobject)
         {
             type = ScriptedObjectType.scriptedobject_static;
             LoadStaticModel(placement.scriptName);
@@ -252,7 +251,7 @@ public class RGScriptedObject : MonoBehaviour
         }
     }
 
-    private void InitializeFlat(RGRGMFile.RGMMPOBItem placement)
+    private void InitializeFlat(RgmData.RGMMPOBItem placement)
     {
         type = ScriptedObjectType.scriptedobject_flat;
         var flatModel = Models.Flat(placement.textureId, placement.imageId);
@@ -260,14 +259,14 @@ public class RGScriptedObject : MonoBehaviour
             AttachStaticMesh(flatModel.Mesh, flatModel.Materials);
     }
 
-    internal void Initialize(RGRGMFile.RGMMPOBItem placement, ModelLoader loader)
+    internal void Initialize(RgmData.RGMMPOBItem placement, ModelLoader loader)
     {
         scriptName = placement.scriptName;
         Models = loader.Models;
         var filergm = loader.Map;
         if (!filergm.RAHD.dict.TryGetValue(scriptName, out RAHDData))
         {
-            RAHDData = new RGFileImport.RGRGMFile.RGMRAHDItem();
+            RAHDData = new RgmData.RGMRAHDItem();
         }
 
         Vector3 position = RedguardSceneTransform.ConvertMpobPosition(placement.posX, placement.posY, placement.posZ);
@@ -284,7 +283,7 @@ public class RGScriptedObject : MonoBehaviour
         {
             if (RALC_offset + i >= filergm.RALC.items.Count)
                 break;
-            RGRGMFile.RGMRALCItem RALCData = filergm.RALC.items[RALC_offset+i];
+            RgmData.RGMRALCItem RALCData = filergm.RALC.items[RALC_offset+i];
             Vector3 loc = position + SceneOffsetPosition(RALCData.offsetX, RALCData.offsetY, RALCData.offsetZ);
             locations.Add(loc);
         }
@@ -301,17 +300,17 @@ public class RGScriptedObject : MonoBehaviour
 
         switch(placement.type)
         {
-            case RGFileImport.RGRGMFile.ObjectType.object_3d:
+            case RgmData.ObjectType.object_3d:
                 InitializeModel(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_lightobject:
-            case RGFileImport.RGRGMFile.ObjectType.object_light:
+            case RgmData.ObjectType.object_lightobject:
+            case RgmData.ObjectType.object_light:
                 InitializeLight(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_flat:
+            case RgmData.ObjectType.object_flat:
                 InitializeFlat(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_audio:
+            case RgmData.ObjectType.object_audio:
             default:
                 Debug.Log($"unhandled type: {placement.type} for object {placement.scriptName} with model {placement.modelName}");
                 break;
@@ -451,7 +450,7 @@ public class RGScriptedObject : MonoBehaviour
         return 0;
     }
 
-    private static Vector3 EulerFromMpobData(RGFileImport.RGRGMFile.RGMMPOBItem item)
+    private static Vector3 EulerFromMpobData(RgmData.RGMMPOBItem item)
     {
         const float da2dg = 180.0f / 1024.0f;
         Vector3 eulers = new Vector3(item.anglex % 2048, item.angley % 2048, item.anglez % 2048);
