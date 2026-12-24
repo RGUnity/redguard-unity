@@ -132,33 +132,62 @@ public partial class PlayerMain: MonoBehaviour
 
 
 // run jump
-    public class State_jump_run_arms: State
+// right foot
+    public class State_jump_run_right_start: State
     {
-        public State_jump_run_arms(PlayerMain m):base(m)
+        public State_jump_run_right_start(PlayerMain m):base(m)
         {
-            id = (int)RGRGMAnimStore.AnimGroup.anim_jump_run_arms;
+            id = (int)RGRGMAnimStore.AnimGroup.anim_jump_right_start;
         }
         public override void InternalEntry()
         {
+
             main.animShouldExit = true;
-            // TODO: which animation here?
-            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_jump_run_arms, 0);
-            main._velocity = Vector3.up* (main.config.jumpHeight);
+            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_jump_start, 0);
+        }
+    }
+    public class State_jump_run_right: State
+    {
+        public State_jump_run_right(PlayerMain m):base(m)
+        {
+            id = (int)RGRGMAnimStore.AnimGroup.anim_jump_right;
+        }
+        public override void Entry()
+        {
+            main.animShouldExit = true;
+            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_jump_right, 0);
+            main._velocity = Vector3.up* (2.0f * main.config.jumpHeight);
             main._velocity += Vector3.forward* (main.config.runForwardJumpSpeed);
             main._isGrounded = false;
         }
     }
-    public class State_run_fall_up_arms: State_fall
+    public class State_jump_run_fall_right: State
     {
-        public State_run_fall_up_arms(PlayerMain m):base(m)
+        public State_jump_run_fall_right(PlayerMain m):base(m)
         {
-            id = (int)RGRGMAnimStore.AnimGroup.anim_fall_up_arms+1000;
+            id = (int)RGRGMAnimStore.AnimGroup.anim_fall_right;
         }
         public override void Entry()
         {
-            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_fall_up_arms, 0);
-            base.Entry();
+            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_fall_right, 0);
         }
     }
-
+    public class State_jump_run_land_right: State
+    {
+        public State_jump_run_land_right(PlayerMain m):base(m)
+        {
+            id = (int)RGRGMAnimStore.AnimGroup.anim_land_right;
+        }
+        public override void Entry()
+        {
+            main.animShouldExit = true;
+            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_land_right, 0);
+            main._isGrounded = true;
+        }
+        public override void Exit()
+        {
+            // we need to zero the velocity here since jump_run is an internal state
+            main._velocity = Vector3.zero;
+        }
+    }
 }

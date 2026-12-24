@@ -39,6 +39,11 @@ state jump_start_backward: jump_start
 state jump_backward
 state fall_backward: fall
 
+state jump_run_right_start: <<right foot on ground>>
+state jump_run_right
+state jump_run_fall_right
+state jump_run_land_right
+
 ' init
     init-->panic: [init]
 
@@ -69,7 +74,7 @@ state fall_backward: fall
     walk_backward_turn_right-->walk_backward: [input_turnright_released]
     walk_backward_turn_right-->turn_right: [input_walkbckwd_release]
 
-' runing forward
+' running forward
     panic-->run_forward: [input_runfwd]
     run_forward-->panic: [input_runfwd_released]
     run_forward-->walk_forward: [input_walkfwd]
@@ -131,7 +136,15 @@ state fall_backward: fall
     jump_backward-->fall_backward: [anim_done]
     fall_backward-->land: [player_landed]
 
+    ' runnning jump
+    ' TODO: we have jump_left and jump_right depending on which foot is on the ground at anim done
+    run_forward-->jump_run_right_start: [input_jump] 
+    run_forward_turn_left-->jump_run_right_start: [input_jump] 
+    run_forward_turn_right-->jump_run_right_start: [input_jump] 
 
-
+    jump_run_right_start-->jump_run_right: [anim_done]
+    jump_run_right-->jump_run_fall_right: [anim_done]
+    jump_run_fall_right-->jump_run_land_right: [player_landed]
+    jump_run_land_right-->panic: [anim_done]
 
 @enduml

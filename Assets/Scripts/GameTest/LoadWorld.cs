@@ -23,7 +23,7 @@ public class LoadWorld : MonoBehaviour
 // SILVER1 entry
 //        WorldLoader.RequestLoadWorld(18,0,1024);
 // HARBTOW exit 1
-//        WorldLoader.RequestLoadWorld(1,22,1024);
+        WorldLoader.RequestLoadWorld(1,22,1024);
         WorldLoader.LoadWorldIfRequested();
 
         if (loadMusic)
