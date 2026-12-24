@@ -13,6 +13,7 @@ public static class FFIModelLoader
     public static IntPtr CurrentWorldHandle { get; private set; } = IntPtr.Zero;
     public static string CurrentWorldContextKey { get; private set; } = string.Empty;
 
+    private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
     private static Mesh flatQuadMesh;
 
     private static int ReadSignedInt24(MemoryReader reader)
@@ -206,9 +207,9 @@ public static class FFIModelLoader
         return objects;
     }
 
-    /// <summary>
+
     /// Parses and caches ROB segments. Returns null only if the native parse fails.
-    /// </summary>
+
     private static List<(string name, Mesh mesh, RgmdDeserializer.SubmeshMaterialInfo[] materials, int frameCount)> EnsureRobCached(string robName, string robPath)
     {
         string cacheKey = ContextualKey(robName);
@@ -245,6 +246,8 @@ public static class FFIModelLoader
         var objects = new List<GameObject>();
         ScriptedObjects = new Dictionary<uint, RGScriptedObject>();
         CurrentRgmData = new RGRGMFile();
+        // Before the ROB decodes any texture.
+        FFITextureLoader.FirstTexelKeyed = ReadFirstTexelKeyedImages(GetSection("FLAT"));
         string artFolder = Game.pathManager.GetArtFolder();
         string mapsFolder = Game.pathManager.GetMapsFolder();
 
@@ -413,7 +416,7 @@ public static class FFIModelLoader
             return;
         }
 
-        List<Material> materials = CreateMaterials(matInfos, paletteName);
+        List<Material> materials = CreateMaterials(matInfos, paletteName, terrain: true);
         GameObject terrainObj = new GameObject("Terrain");
         terrainObj.isStatic = true;
 
@@ -569,6 +572,7 @@ public static class FFIModelLoader
         MeshRenderer mr = obj.AddComponent<MeshRenderer>();
         Material mat = new Material(FFIShaders.GetDefaultLit());
         mat.mainTexture = tex;
+        mat.SetFloat(Cutoff, 0.5f);
         mr.sharedMaterial = mat;
 
         ApplyMatrix(obj.transform, placement.transform);
@@ -625,7 +629,7 @@ public static class FFIModelLoader
         return CreateGameObject(displayName, loaded.Value.mesh, materials, loaded.Value.frameCount);
     }
 
-    private static List<Material> CreateMaterials(RgmdDeserializer.SubmeshMaterialInfo[] materialInfos, string colName)
+    private static List<Material> CreateMaterials(RgmdDeserializer.SubmeshMaterialInfo[] materialInfos, string colName, bool terrain = false)
     {
         int materialCount = materialInfos != null ? materialInfos.Length : 0;
         var materials = new List<Material>(Math.Max(materialCount, 1));
@@ -645,7 +649,7 @@ public static class FFIModelLoader
             if (info.isSolidColor)
                 matKey = "solid_" + info.solidColor.r + "_" + info.solidColor.g + "_" + info.solidColor.b;
             else
-                matKey = CurrentWorldContextKey + "_tex_" + info.textureId + "_" + info.imageId;
+                matKey = CurrentWorldContextKey + (terrain ? "_terrain_" : "_tex_") + info.textureId + "_" + info.imageId;
 
             if (materialCache.TryGetValue(matKey, out Material cachedMat))
             {
@@ -665,6 +669,9 @@ public static class FFIModelLoader
                 if (frames != null && frames.Count > 0)
                 {
                     material.mainTexture = frames[0];
+                    // Terrain draws palette index zero as a solid color.
+                    if (!terrain)
+                        material.SetFloat(Cutoff, 0.5f);
 
                     for (int f = 0; f < frames.Count; f++)
                     {
@@ -747,8 +754,36 @@ public static class FFIModelLoader
 
         Material material = new Material(FFIShaders.GetDefaultLit());
         material.mainTexture = tex;
+        material.SetFloat(Cutoff, 0.5f);
         materials = new List<Material> { material };
         return true;
+    }
+
+
+    /// Images whose FLAT drawing attributes set flag bit 1. FLAT holds 512 u16 record counts,
+    /// one per texture archive, then 3-byte records (image, flags, alpha) in archive order.
+    /// Lookup uses the first record matching an image.
+
+    public static HashSet<(ushort, byte)> ReadFirstTexelKeyedImages(byte[] flat)
+    {
+        var keyed = new HashSet<(ushort, byte)>();
+        const int archives = 512;
+        if (flat == null || flat.Length < archives * 2)
+            return keyed;
+
+        int record = archives * 2;
+        for (int archive = 0; archive < archives; archive++)
+        {
+            int count = flat[archive * 2] | (flat[archive * 2 + 1] << 8);
+            var seen = new HashSet<byte>();
+            for (int i = 0; i < count && record + 3 <= flat.Length; i++, record += 3)
+            {
+                byte image = flat[record];
+                if (seen.Add(image) && (flat[record + 1] & 2) != 0)
+                    keyed.Add(((ushort)archive, image));
+            }
+        }
+        return keyed;
     }
 
     private static byte[] GetSection(string tag)
