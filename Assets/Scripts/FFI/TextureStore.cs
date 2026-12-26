@@ -31,11 +31,84 @@ internal sealed class TextureStore
         = new Dictionary<(IntPtr, ushort, byte, TextureOptions), List<Texture2D>>();
     private readonly Dictionary<(string path, int frame, TextureOptions options), Texture2D> images
         = new Dictionary<(string, int, TextureOptions), Texture2D>();
+    private readonly HashSet<(ushort bank, byte image)> firstTexelKeyedImages
+        = new HashSet<(ushort, byte)>();
 
     internal void Clear()
     {
         Frames.Clear();
         images.Clear();
+        firstTexelKeyedImages.Clear();
+    }
+
+    internal void SetFirstTexelKeyedImages(byte[] flat)
+    {
+        firstTexelKeyedImages.Clear();
+        firstTexelKeyedImages.UnionWith(ParseFirstTexelKeyedImages(flat));
+    }
+
+    internal static HashSet<(ushort bank, byte image)> ParseFirstTexelKeyedImages(byte[] flat)
+    {
+        var keyed = new HashSet<(ushort, byte)>();
+        const int archiveCount = 512;
+        const int countTableSize = archiveCount * 2;
+        if (flat == null || flat.Length < countTableSize)
+            return keyed;
+
+        int record = countTableSize;
+        for (int archive = 0; archive < archiveCount; archive++)
+        {
+            int countOffset = archive * 2;
+            int count = flat[countOffset] | (flat[countOffset + 1] << 8);
+            var seenImages = new HashSet<byte>();
+            for (int i = 0; i < count; i++)
+            {
+                if (record + 3 > flat.Length)
+                    return keyed;
+
+                byte image = flat[record];
+                if (seenImages.Add(image) && (flat[record + 1] & 2) != 0)
+                    keyed.Add(((ushort)archive, image));
+                record += 3;
+            }
+        }
+
+        return keyed;
+    }
+
+    internal static byte[] FirstTexelKey(byte[] rgba, int width, int height)
+    {
+        if (rgba == null || width <= 0 || height <= 0)
+            return null;
+
+        long first = ((long)height - 1) * width * 4;
+        if (first + 4 > rgba.Length)
+            return null;
+
+        int offset = (int)first;
+        return rgba[offset + 3] == 0
+            ? new byte[3]
+            : new[] { rgba[offset], rgba[offset + 1], rgba[offset + 2] };
+    }
+
+    internal static void ApplyKey(byte[] rgba, byte[] key)
+    {
+        if (rgba == null || key == null || key.Length < 3)
+            return;
+
+        for (int i = 0; i + 3 < rgba.Length; i += 4)
+        {
+            if (rgba[i] == key[0] && rgba[i + 1] == key[1] && rgba[i + 2] == key[2])
+                rgba[i + 3] = 0;
+        }
+    }
+
+    internal static byte[] ApplyFirstTexelKey(byte[] rgba, int width, int height, byte[] key)
+    {
+        key ??= FirstTexelKey(rgba, width, height);
+        if (key != null)
+            ApplyKey(rgba, key);
+        return key;
     }
 
     internal Texture2D DecodeTexture(IntPtr world, ushort bank, byte image, TextureOptions? options = null)
@@ -47,8 +120,8 @@ internal sealed class TextureStore
     internal List<Texture2D> DecodeTextureAllFrames(IntPtr world, ushort bank, byte image, TextureOptions? options = null)
     {
         var settings = options ?? TextureOptions.Surface;
-        var key = (world, bank, image, settings);
-        if (Frames.TryGetValue(key, out var cached)) return cached;
+        var cacheKey = (world, bank, image, settings);
+        if (Frames.TryGetValue(cacheKey, out var cached)) return cached;
         if (world == IntPtr.Zero) return null;
 
         IntPtr decoded = RgpreBindings.DecodeTextureAllFramesWorld(world, bank, image);
@@ -79,14 +152,21 @@ internal sealed class TextureStore
 
             var frames = new List<Texture2D>(header.frameCount);
             ptr = buffer.data + headerSize;
+            bool keyed = firstTexelKeyedImages.Contains((bank, image));
+            byte[] key = null;
             for (int i = 0; i < header.frameCount; i++)
             {
                 ptr += 4;
-                frames.Add(CreateRgbaTexture(ptr, (int)imageSize, header.width, header.height,
+                var rgba = new byte[(int)imageSize];
+                Marshal.Copy(ptr, rgba, 0, rgba.Length);
+                if (keyed)
+                    key = ApplyFirstTexelKey(rgba, header.width, header.height, key);
+
+                frames.Add(CreateRgbaTexture(rgba, header.width, header.height,
                     $"TEXBSI_{bank}_{image}_F{i}", settings));
                 ptr += (int)imageSize;
             }
-            Frames.Add(key, frames);
+            Frames.Add(cacheKey, frames);
             return frames;
         }
         finally
@@ -143,6 +223,12 @@ internal sealed class TextureStore
     {
         var rgba = new byte[length];
         Marshal.Copy(data, rgba, 0, length);
+        return CreateRgbaTexture(rgba, width, height, name, options);
+    }
+
+    private static Texture2D CreateRgbaTexture(byte[] rgba, int width, int height,
+        string name, TextureOptions options)
+    {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false, options.Linear)
         {
             name = name,

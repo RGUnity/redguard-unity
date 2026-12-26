@@ -5,11 +5,13 @@ internal sealed class RgmReader
 {
     private readonly IntPtr world;
     private readonly RgmData map;
+    private readonly TextureStore textures;
 
-    internal RgmReader(IntPtr world, RgmData map)
+    internal RgmReader(IntPtr world, RgmData map, TextureStore textures)
     {
         this.world = world;
         this.map = map;
+        this.textures = textures;
     }
 
     private static int ReadSignedInt24(MemoryReader reader)
@@ -46,6 +48,7 @@ internal sealed class RgmReader
 
     internal IEnumerable<RgmData.RGMMPOBItem> ReadActors()
     {
+        textures.SetFirstTexelKeyedImages(GetSection("FLAT"));
         PopulateRawSections();
         ParseRAHD(GetSection("RAHD"));
         ParseMPMK(GetSection("MPMK"));

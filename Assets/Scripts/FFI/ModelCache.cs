@@ -29,6 +29,7 @@ internal sealed class ModelData
 
 internal sealed class ModelCache
 {
+    private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
     private Mesh flatQuadMesh;
     internal readonly TextureStore Textures = new TextureStore();
     private readonly Dictionary<string, ModelData> entries = new Dictionary<string, ModelData>(StringComparer.OrdinalIgnoreCase);
@@ -130,6 +131,7 @@ internal sealed class ModelCache
         var texture = Textures.DecodeTexture(World, bank, image);
         if (texture == null) return null;
         var material = new Material(FFIShaders.GetDefaultLit()) { mainTexture = texture };
+        material.SetFloat(Cutoff, 0.5f);
         return flats[(bank, image)] = new ModelData(EnsureFlatQuadMesh(), material);
     }
 
@@ -164,7 +166,7 @@ internal sealed class ModelCache
         return flatQuadMesh;
     }
 
-    internal List<Material> CreateMaterials(SubmeshMaterialInfo[] materialInfos)
+    internal List<Material> CreateMaterials(SubmeshMaterialInfo[] materialInfos, bool terrain = false)
     {
         int materialCount = materialInfos != null ? materialInfos.Length : 0;
         var materials = new List<Material>(Math.Max(materialCount, 1));
@@ -172,6 +174,8 @@ internal sealed class ModelCache
         if (materialCount == 0)
         {
             var fallback = new Material(FFIShaders.GetDefaultLit());
+            if (!terrain)
+                fallback.SetFloat(Cutoff, 0.5f);
             fallback.color = Color.magenta;
             materials.Add(fallback);
             return materials;
@@ -180,11 +184,11 @@ internal sealed class ModelCache
         for (int i = 0; i < materialInfos.Length; i++)
         {
             var info = materialInfos[i];
-            string matKey;
+            string matKey = terrain ? "terrain_" : "surface_";
             if (info.isSolidColor)
-                matKey = "solid_" + info.solidColor.r + "_" + info.solidColor.g + "_" + info.solidColor.b;
+                matKey += "solid_" + info.solidColor.r + "_" + info.solidColor.g + "_" + info.solidColor.b;
             else
-                matKey = "tex_" + info.textureId + "_" + info.imageId;
+                matKey += "tex_" + info.textureId + "_" + info.imageId;
 
             if (materialCache.TryGetValue(matKey, out Material cachedMat))
             {
@@ -193,6 +197,8 @@ internal sealed class ModelCache
             }
 
             var material = new Material(FFIShaders.GetDefaultLit());
+            if (!terrain)
+                material.SetFloat(Cutoff, 0.5f);
 
             if (info.isSolidColor)
             {

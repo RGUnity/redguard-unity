@@ -12,7 +12,7 @@ internal sealed class AreaLoader
     internal void LoadActors(List<GameObject> objects)
     {
         var map = loader.Map;
-        var placements = new RgmReader(Models.World, map).ReadActors();
+        var placements = new RgmReader(Models.World, map, Models.Textures).ReadActors();
         RGObjectStore.mapMarkerList = new List<Vector3>();
         foreach (var marker in map.MPMK.items)
             RGObjectStore.AddMapMarker(RedguardSceneTransform.ConvertMarkerPosition(marker.posX, marker.posY, marker.posZ));
@@ -134,7 +134,7 @@ internal sealed class AreaLoader
             return;
         }
 
-        List<Material> materials = Models.CreateMaterials(matInfos);
+        List<Material> materials = Models.CreateMaterials(matInfos, terrain: true);
         GameObject terrainObj = new GameObject("Terrain");
         terrainObj.isStatic = true;
 
