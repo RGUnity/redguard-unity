@@ -60,7 +60,7 @@ public class RGScriptedObject : MonoBehaviour
 
 	SkinnedMeshRenderer skinnedMeshRenderer;
     Light light;
-    MeshCollider collider;
+    Collider collider;
     AudioSource audioSource;
 
 	GameObject flat;
@@ -347,8 +347,27 @@ public class RGScriptedObject : MonoBehaviour
         {
             if(skinnedMeshRenderer.sharedMesh != null)
             {
-                collider = gameObject.AddComponent<MeshCollider>();
-                collider.sharedMesh = skinnedMeshRenderer.sharedMesh;
+                // TODO: these are semi-educated guesses
+                // attr_collide = 0 means static object?
+                if(attributes[attr.collide] == 0)
+                {
+                    // meshcollider for accurate collision box
+                    MeshCollider meshcollider = gameObject.AddComponent<MeshCollider>();
+                    meshcollider.sharedMesh = skinnedMeshRenderer.sharedMesh;
+                    collider = meshcollider;
+                }
+                // attr_collide = 15 means we have gravity/are an npc?
+                else if(attributes[attr.collide] == 15)
+                {
+                    // need a capsule here in order to add the rigidbody
+                    CapsuleCollider capsulecollider = gameObject.AddComponent<CapsuleCollider>();
+                    collider = capsulecollider;
+
+                    // gravity via rigidbody
+                    Rigidbody rigidbody = gameObject.AddComponent<Rigidbody>();
+                    rigidbody.freezeRotation = true;
+                }
+                // we also see attr_collide being 9 sometimes, no idea whats up with that
             }
         }
          
@@ -536,6 +555,12 @@ public class RGScriptedObject : MonoBehaviour
                                             -(offsetTarget.transform.rotation*offsetDelta);
             transform.position = offsetDeltaTransformed;
         }
+        if(attributes[attr.npc] == 1)
+            UpdateNpc();
+    }
+
+    public void UpdateNpc()
+    {
     }
 
     public void FamilySetParent(RGScriptedObject parent)

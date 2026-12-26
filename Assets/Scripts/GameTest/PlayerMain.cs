@@ -148,8 +148,8 @@ public partial class PlayerMain: MonoBehaviour
 
     private bool IsGrounded()
     {
-        float castRadius = 0.34f;
-        float castDistance = cc.height / 2 - (castRadius - 0.14f);
+        float castRadius = 1.0f;
+        float castDistance = cc.height / 2 - (castRadius - 0.5f);
 
         if (Physics.SphereCast(transform.position, castRadius, Vector3.down, out RaycastHit sphereHit, castDistance, config.groundLayers))
         {

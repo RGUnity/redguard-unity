@@ -102,7 +102,6 @@ public partial class PlayerMain: MonoBehaviour
         bool transitioned = GetNext(ev, out next);
         if(transitioned)
         {
-            Debug.Log($"PSM: cur: {currentState}, ev: {ev}, next: {next.state}");
             nextState = next.state;
             if(next.internalTransition== true)
             {
@@ -111,10 +110,11 @@ public partial class PlayerMain: MonoBehaviour
 
                 currentState = nextState;
                 state_int = currentState.id;
-                Debug.Log($"PSM: TRANSITIONED INT to {currentState}");
             }
             else if(currentState.panic == true)
+            {
                 animDoExitFcn();
+            }
             else
             {
                 currentState.ExitStart();
@@ -133,7 +133,6 @@ public partial class PlayerMain: MonoBehaviour
         nextState.Entry();
         currentState = nextState;
         state_int = currentState.id;
-        Debug.Log($"PSM: TRANSITIONED REG to {currentState}");
     }
 
     // init and panic state
