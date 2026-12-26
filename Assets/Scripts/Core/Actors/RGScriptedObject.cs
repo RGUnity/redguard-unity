@@ -1,7 +1,6 @@
 using System;
 using System.Text;
 using System.Collections.Generic;
-using RGFileImport;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -44,7 +43,7 @@ public class RGScriptedObject : MonoBehaviour
 	public string objectName;
 	public uint objectId;
 	public string scriptName;
-	public string colName;
+	internal ModelCache Models { get; set; }
 
     Vector3 originalRotation;
 
@@ -53,14 +52,13 @@ public class RGScriptedObject : MonoBehaviour
     int currentMesh;
     Mesh[] meshes;
     int[] meshFrameCount;
-    int meshTotalFrameCount;
-
 
     public ScriptedObjectType type;
 
-	SkinnedMeshRenderer skinnedMeshRenderer;
+    Renderer modelRenderer;
+    SkinnedMeshRenderer skinnedMeshRenderer => modelRenderer as SkinnedMeshRenderer;
     Light light;
-    Collider collider;
+    MeshCollider collider;
     AudioSource audioSource;
 
 	GameObject flat;
@@ -131,7 +129,7 @@ public class RGScriptedObject : MonoBehaviour
     static int FUNC_CNT = 367;
     public Func<uint, bool, int[], int>[] functions;
 
-    public RGFileImport.RGRGMFile.RGMRAHDItem RAHDData;
+    public RgmData.RGMRAHDItem RAHDData;
 
     ~RGScriptedObject()
     {
@@ -140,142 +138,139 @@ public class RGScriptedObject : MonoBehaviour
          RGObjectStore.RemoveObject(objectId, objectName);
     }
 
-    public void AddLight()
+    private void EnablePointLight(int radius)
     {
-        GameObject lightGO = new GameObject();
-        Vector3 parentPosition;
-        Quaternion parentRotation;
-        this.transform.GetPositionAndRotation(out parentPosition, out parentRotation);
-        lightGO.transform.SetPositionAndRotation(parentPosition, parentRotation);
+        if (light == null)
+        {
+            var child = new GameObject("Light");
+            child.transform.SetParent(transform, false);
+            light = child.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.cullingMask &= ~LayerMask.GetMask("Terrain");
+        }
 
-        lightGO.transform.SetParent(this.transform);
-		light = lightGO.AddComponent<Light>();
-        light.cullingMask &= ~(1 << LayerMask.NameToLayer("Terrain"));
+        light.enabled = true;
+        light.range = radius * RedguardSceneTransform.SceneOffsetScale;
     }
 
-    public void TryReinitAnimations(RGFileImport.RGRGMFile filergm, string name_col)
+    internal void InitializeModel(RgmData.RGMMPOBItem placement)
     {
-        if (animations != null) return;
-        if (type != ScriptedObjectType.scriptedobject_animated) return;
-        if (skinnedMeshRenderer == null) return;
+        type = ScriptedObjectType.scriptedobject_static;
+        animations = null;
+        var animationsByScript = RGRGMAnimStore.Anims;
+        if (RAHDData.RAANCount == 0 || animationsByScript == null ||
+            !animationsByScript.TryGetValue(placement.scriptName, out var actor) || actor.RAANItems.Count == 0)
+        {
+            string modelName = string.IsNullOrEmpty(placement.modelName) ? placement.scriptName : placement.modelName;
+            LoadStaticModel(modelName);
+            return;
+        }
+
+        var sources = actor.RAANItems;
+        var first = Models.Find(sources[0].modelFile, RAHDData.textureId);
+        if (first == null) return;
+
+        var mesh = first.Mesh;
+        var materials = first.Materials;
+        if (RAHDData.UsesStaticModel || (sources.Count == 1 && mesh.blendShapeCount == 0))
+        {
+            AttachStaticMesh(mesh, materials);
+            return;
+        }
+
+        meshes = new Mesh[sources.Count];
+        meshFrameCount = new int[sources.Count];
+        meshes[0] = mesh;
+        meshFrameCount[0] = mesh.blendShapeCount;
+        for (int j = 1; j < sources.Count; j++)
+        {
+            var frame = Models.Find(sources[j].modelFile, RAHDData.textureId);
+            if (frame == null) continue;
+            meshes[j] = frame.Mesh;
+            meshFrameCount[j] = frame.Mesh.blendShapeCount;
+        }
+
+        if (!Array.Exists(meshes, m => m != null && m.blendShapeCount > 0))
+        {
+            AttachStaticMesh(mesh, materials);
+            return;
+        }
 
         try
         {
-            animations = new AnimData(scriptName);
-            Debug.Log($"[RGScriptedObject] TryReinitAnimations: {scriptName} ok RAAN={animations.animationData.RAANItems.Count}");
+            animations = new AnimData(placement.scriptName);
         }
-        catch (Exception animEx)
+        catch (Exception ex)
         {
-            Debug.LogWarning($"[RGScriptedObject] TryReinitAnimations({scriptName}) failed: {animEx.Message}");
+            Debug.LogWarning($"[RGScriptedObject] AnimData({placement.scriptName}) failed: {ex.Message}");
+            AttachStaticMesh(mesh, materials);
+            return;
         }
-    }
 
-    public void Instanciate3DObject(RGFileImport.RGRGMFile.RGMMPOBItem MPOB, RGFileImport.RGRGMFile filergm, string name_col)
-    {
-		skinnedMeshRenderer = gameObject.AddComponent<SkinnedMeshRenderer>();
-
-		try
-		{
-			animations = new AnimData(MPOB.scriptName);
-		}
-		catch (Exception animEx)
-		{
-			Debug.LogWarning($"[RGScriptedObject] AnimData({MPOB.scriptName}) failed: {animEx.Message}");
-			animations = null;
-		}
+        type = ScriptedObjectType.scriptedobject_animated;
         currentMesh = 0;
-
-		if(animations != null && animations.animationData.RAANItems.Count > 0)
-		{
-			Debug.Log($"ANIMATED {scriptName}");
-            type = ScriptedObjectType.scriptedobject_animated;
-
-			if (!FFIModelLoader.TryGetMeshData(animations.animationData.RAANItems[0].modelFile, name_col, out Mesh firstMesh, out List<Material> firstMaterials, out int firstFrameCount, RAHDData.textureId))
-			{
-				type = ScriptedObjectType.scriptedobject_static;
-				return;
-			}
-
-            meshes = new Mesh[animations.animationData.RAANItems.Count];
-            meshFrameCount = new int[animations.animationData.RAANItems.Count];
-            int totalFrames = 0;
-
-            for(int j=0;j<animations.animationData.RAANItems.Count;j++)
-            {
-                string modelname_frame = animations.animationData.RAANItems[j].modelFile;
-				if (FFIModelLoader.TryGetMeshData(modelname_frame, name_col, out Mesh frameMesh, out _, out int frameCount, RAHDData.textureId))
-				{
-					meshes[j] = frameMesh;
-					meshFrameCount[j] = frameCount;
-					totalFrames += frameCount;
-				}
-            }
-
-			skinnedMeshRenderer.sharedMesh = firstMesh;
-			skinnedMeshRenderer.SetMaterials(firstMaterials);
-		}
-		else
-		{
-            type = ScriptedObjectType.scriptedobject_static;
-            string modelname = !string.IsNullOrEmpty(MPOB.modelName) ? MPOB.modelName.Split('.')[0] : MPOB.scriptName;
-			if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _, RAHDData.textureId))
-			{
-				skinnedMeshRenderer.sharedMesh = mesh;
-				skinnedMeshRenderer.SetMaterials(materials);
-			}
-		}
-
+        var skinned = gameObject.AddComponent<SkinnedMeshRenderer>();
+        skinned.sharedMesh = mesh;
+        skinned.SetMaterials(materials);
+        modelRenderer = skinned;
+        AttachCollider(mesh);
     }
 
-    public void InstanciateLightObject(RGFileImport.RGRGMFile.RGMMPOBItem MPOB, RGFileImport.RGRGMFile filergm, string name_col)
+    private void AttachCollider(Mesh mesh)
     {
-        type = ScriptedObjectType.scriptedobject_static;
-		skinnedMeshRenderer = gameObject.AddComponent<SkinnedMeshRenderer>();
-			
-        string modelname = MPOB.scriptName;
-        if (FFIModelLoader.TryGetMeshData(modelname, name_col, out Mesh mesh, out List<Material> materials, out _, RAHDData.textureId))
+        collider = gameObject.AddComponent<MeshCollider>();
+        collider.sharedMesh = mesh;
+    }
+
+    private void AttachStaticMesh(Mesh mesh, List<Material> materials)
+    {
+        modelRenderer = ModelObject.AttachStaticMesh(gameObject, mesh, materials);
+        AttachCollider(mesh);
+    }
+
+    private void LoadStaticModel(string modelName)
+    {
+        var model = Models.Find(modelName, RAHDData.textureId);
+        if (model != null)
+            AttachStaticMesh(model.Mesh, model.Materials);
+    }
+
+    private void InitializeLight(RgmData.RGMMPOBItem placement)
+    {
+        EnablePointLight(placement.radius);
+        if (placement.type == RgmData.ObjectType.object_lightobject)
         {
-            skinnedMeshRenderer.sharedMesh = mesh;
-            skinnedMeshRenderer.SetMaterials(materials);
+            type = ScriptedObjectType.scriptedobject_static;
+            LoadStaticModel(placement.scriptName);
+            light.intensity = placement.intensity / 10f;
         }
-
-        AddLight();
-        light.type = LightType.Point;
-        light.intensity = (float)(MPOB.intensity)/10; // REDUCE LIGHT INTENSITY BECAUSE THEY LOOK TOO BRIGHT
-        light.range = (float)(MPOB.radius)/20.0f;
-
+        else
+        {
+            type = ScriptedObjectType.scriptedobject_light;
+            light.color = new Color(placement.red / 255f, placement.green / 255f, placement.blue / 255f);
+        }
     }
-    public void InstanciateLight(RGFileImport.RGRGMFile.RGMMPOBItem MPOB, RGFileImport.RGRGMFile filergm)
-    {
-        type = ScriptedObjectType.scriptedobject_light;
-        AddLight();
-        light.type = LightType.Point;
-        light.range = (float)(MPOB.radius)/20.0f;
-        light.color = new Color((float)(MPOB.red)/255.0f,(float)(MPOB.green)/255.0f,(float)(MPOB.blue)/255.0f);
-    }
-    public void InstanciateFlat(RGFileImport.RGRGMFile.RGMMPOBItem MPOB, RGFileImport.RGRGMFile filergm, string name_col)
+
+    private void InitializeFlat(RgmData.RGMMPOBItem placement)
     {
         type = ScriptedObjectType.scriptedobject_flat;
-		skinnedMeshRenderer = gameObject.AddComponent<SkinnedMeshRenderer>();
-			
-        if (FFIModelLoader.TryGetFlatData((ushort)MPOB.textureId, MPOB.imageId, out Mesh mesh, out List<Material> materials))
-        {
-            skinnedMeshRenderer.sharedMesh = mesh;
-            skinnedMeshRenderer.SetMaterials(materials);
-        }
+        var flatModel = Models.Flat(placement.textureId, placement.imageId);
+        if (flatModel != null)
+            AttachStaticMesh(flatModel.Mesh, flatModel.Materials);
     }
 
-	public void Instanciate(RGFileImport.RGRGMFile.RGMMPOBItem MPOB, RGFileImport.RGRGMFile filergm, string name_col)
-	{
-        scriptName = MPOB.scriptName;
-        colName = name_col;
+    internal void Initialize(RgmData.RGMMPOBItem placement, ModelLoader loader)
+    {
+        scriptName = placement.scriptName;
+        Models = loader.Models;
+        var filergm = loader.Map;
         if (!filergm.RAHD.dict.TryGetValue(scriptName, out RAHDData))
         {
-            RAHDData = new RGFileImport.RGRGMFile.RGMRAHDItem();
+            RAHDData = new RgmData.RGMRAHDItem();
         }
 
-        Vector3 position = RedguardSceneTransform.ConvertMpobPosition(MPOB.posX, MPOB.posY, MPOB.posZ);
-        Vector3 rotation = EulerFromMpobData(MPOB);
+        Vector3 position = RedguardSceneTransform.ConvertMpobPosition(placement.posX, placement.posY, placement.posZ);
+        Vector3 rotation = EulerFromMpobData(placement);
 		transform.position = position;
 		transform.Rotate(rotation);
         originalRotation = rotation;
@@ -288,7 +283,7 @@ public class RGScriptedObject : MonoBehaviour
         {
             if (RALC_offset + i >= filergm.RALC.items.Count)
                 break;
-            RGRGMFile.RGMRALCItem RALCData = filergm.RALC.items[RALC_offset+i];
+            RgmData.RGMRALCItem RALCData = filergm.RALC.items[RALC_offset+i];
             Vector3 loc = position + SceneOffsetPosition(RALCData.offsetX, RALCData.offsetY, RALCData.offsetZ);
             locations.Add(loc);
         }
@@ -303,30 +298,28 @@ public class RGScriptedObject : MonoBehaviour
         playerStanding = false;
         offsetTarget = null;
 
-        switch(MPOB.type)
+        switch(placement.type)
         {
-            case RGFileImport.RGRGMFile.ObjectType.object_3d:
-                Instanciate3DObject(MPOB, filergm, name_col);
+            case RgmData.ObjectType.object_3d:
+                InitializeModel(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_lightobject:
-                InstanciateLightObject(MPOB, filergm, name_col);
+            case RgmData.ObjectType.object_lightobject:
+            case RgmData.ObjectType.object_light:
+                InitializeLight(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_light:
-                InstanciateLight(MPOB, filergm);
+            case RgmData.ObjectType.object_flat:
+                InitializeFlat(placement);
                 break;
-            case RGFileImport.RGRGMFile.ObjectType.object_flat:
-                InstanciateFlat(MPOB, filergm, name_col);
-                break;
-            case RGFileImport.RGRGMFile.ObjectType.object_audio:
+            case RgmData.ObjectType.object_audio:
             default:
-                Debug.Log($"unhandled type: {MPOB.type} for object {MPOB.scriptName} with model {MPOB.modelName}");
+                Debug.Log($"unhandled type: {placement.type} for object {placement.scriptName} with model {placement.modelName}");
                 break;
         }
 
 
 		try
 		{
-			script = new ScriptData(MPOB.scriptName, MPOB.id);
+			script = new ScriptData(placement.scriptName, placement.id);
 		}
 		catch
 		{
@@ -343,36 +336,8 @@ public class RGScriptedObject : MonoBehaviour
             }
         }
 
-        if(skinnedMeshRenderer != null)
-        {
-            if(skinnedMeshRenderer.sharedMesh != null)
-            {
-                // TODO: these are semi-educated guesses
-                // attr_collide = 0 means static object?
-                if(attributes[attr.collide] == 0)
-                {
-                    // meshcollider for accurate collision box
-                    MeshCollider meshcollider = gameObject.AddComponent<MeshCollider>();
-                    meshcollider.sharedMesh = skinnedMeshRenderer.sharedMesh;
-                    collider = meshcollider;
-                }
-                // attr_collide = 15 means we have gravity/are an npc?
-                else if(attributes[attr.collide] == 15)
-                {
-                    // need a capsule here in order to add the rigidbody
-                    CapsuleCollider capsulecollider = gameObject.AddComponent<CapsuleCollider>();
-                    collider = capsulecollider;
-
-                    // gravity via rigidbody
-                    Rigidbody rigidbody = gameObject.AddComponent<Rigidbody>();
-                    rigidbody.freezeRotation = true;
-                }
-                // we also see attr_collide being 9 sometimes, no idea whats up with that
-            }
-        }
-         
         objectName = null;
-        objectId = MPOB.id;
+        objectId = placement.id;
         if(RAHDData.RANMLength > 0 && filergm.RANM.data != null)
         {
             int maxLen = Math.Min(RAHDData.RANMLength, filergm.RANM.data.Length - RAHDData.RANMOffset);
@@ -485,7 +450,7 @@ public class RGScriptedObject : MonoBehaviour
         return 0;
     }
 
-    private static Vector3 EulerFromMpobData(RGFileImport.RGRGMFile.RGMMPOBItem item)
+    private static Vector3 EulerFromMpobData(RgmData.RGMMPOBItem item)
     {
         const float da2dg = 180.0f / 1024.0f;
         Vector3 eulers = new Vector3(item.anglex % 2048, item.angley % 2048, item.anglez % 2048);
@@ -555,12 +520,6 @@ public class RGScriptedObject : MonoBehaviour
                                             -(offsetTarget.transform.rotation*offsetDelta);
             transform.position = offsetDeltaTransformed;
         }
-        if(attributes[attr.npc] == 1)
-            UpdateNpc();
-    }
-
-    public void UpdateNpc()
-    {
     }
 
     public void FamilySetParent(RGScriptedObject parent)
@@ -1340,12 +1299,8 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         // i[0]: light radius
         // i[1]: light intensity
 
-        if(light == null)
-            AddLight();
-        light.enabled = true;
-        light.type = LightType.Point;
-        light.intensity = (float)(i[1]);
-        light.range = (float)(i[0])/20.0f;
+        EnablePointLight(i[0]);
+        light.intensity = i[1];
         return 0;
     }
     /*function 63*/
@@ -1356,7 +1311,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
 
         if (light == null)
             return 0;
-        light.range = (float)(i[0])/20.0f;
+        light.range = i[0] * RedguardSceneTransform.SceneOffsetScale;
         return 0;
     }
     /*function 64*/
@@ -1410,10 +1365,11 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         // i[1]: the image # to load (probably, always 0)
         ScriptingDBG($"{multitask}_{scriptName}_FlatSetTexture({string.Join(",",i)})");
 
-        if (FFIModelLoader.TryGetFlatData((ushort)i[0], (byte)i[1], out Mesh mesh, out List<Material> materials))
+        var flatModel = Models.Flat((ushort)i[0], (byte)i[1]);
+        if (flatModel != null)
         {
-            setFlatMesh(mesh);
-            setFlatMaterial(materials);
+            setFlatMesh(flatModel.Mesh);
+            setFlatMaterial(flatModel.Materials);
             enableFlat(true);
         }
  
@@ -1575,10 +1531,10 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     {
         ScriptingDBG($"{multitask}_{scriptName}_HideMe({string.Join(",",i)})");
         // Hides this object
-        if(skinnedMeshRenderer != null)
-            skinnedMeshRenderer.enabled = false;;
+        if (modelRenderer != null)
+            modelRenderer.enabled = false;
         if(collider != null)
-            collider.enabled = false;;
+            collider.enabled = false;
         return 0;
     }
     /*function 101*/
@@ -1586,8 +1542,8 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     {
         ScriptingDBG($"{multitask}_{scriptName}_ShowMe({string.Join(",",i)})");
         // Unhides this object
-        if(skinnedMeshRenderer != null)
-            skinnedMeshRenderer.enabled = true;;
+        if (modelRenderer != null)
+            modelRenderer.enabled = true;
         if(collider != null)
             collider.enabled = true;
         return 0;

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using RGFileImport;
 
 public partial class PlayerMain: MonoBehaviour
 {
@@ -102,17 +101,7 @@ public partial class PlayerMain: MonoBehaviour
             {new ST(new State_jump_start_backward(this),       Event.anim_done),                   new TD(new State_jump_backward(this),            false)},
             {new ST(new State_jump_backward(this),             Event.anim_done),                   new TD(new State_fall_backward(this),            false)},
             {new ST(new State_fall_backward(this),             Event.player_landed),               new TD(new State_land_backward(this),            false)},
-            {new ST(new State_land_backward(this),             Event.anim_done),                   new TD(new State_panic(this),                    false)},
-
-            // running jump when right foot is on the ground
-            {new ST(new State_run_forward(this),              Event.input_jump),                   new TD(new State_jump_run_right_start(this),     true)},
-            {new ST(new State_run_forward_turn_left(this),    Event.input_jump),                   new TD(new State_jump_run_right_start(this),     true)},
-            {new ST(new State_run_forward_turn_right(this),   Event.input_jump),                   new TD(new State_jump_run_right_start(this),     true)},
-
-            {new ST(new State_jump_run_right_start(this),     Event.anim_done),                    new TD(new State_jump_run_right(this),           false)},
-            {new ST(new State_jump_run_right(this),           Event.anim_done),                    new TD(new State_jump_run_fall_right(this),      false)},
-            {new ST(new State_jump_run_fall_right(this),      Event.player_landed),                new TD(new State_jump_run_land_right(this),      false)},
-            {new ST(new State_jump_run_land_right(this),      Event.anim_done),                    new TD(new State_panic(this),                    false)},
+            {new ST(new State_land_backward(this),             Event.anim_done),                  new TD(new State_panic(this),                     false)},
         };
     }
 

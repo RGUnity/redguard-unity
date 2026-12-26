@@ -23,7 +23,7 @@ public class LoadWorld : MonoBehaviour
 // SILVER1 entry
 //        WorldLoader.RequestLoadWorld(18,0,1024);
 // HARBTOW exit 1
-        WorldLoader.RequestLoadWorld(1,22,1024);
+//        WorldLoader.RequestLoadWorld(1,22,1024);
         WorldLoader.LoadWorldIfRequested();
 
         if (loadMusic)
@@ -39,17 +39,6 @@ public class LoadWorld : MonoBehaviour
     void Update()
     {
         WorldLoader.LoadWorldIfRequested();
-/*
-        if(Input.GetKeyUp("space"))
-            Game.uiManager.HideLoadingScreen();
-        if(Input.GetKeyDown("space"))
-        {
-            Material loadScreenMat = FFIGxaLoader.GetMaterial_GXA("ISLAND", 0);
-            if (loadScreenMat != null)
-            {
-                Game.uiManager.ShowLoadingScreen(loadScreenMat.mainTexture);
-            }
-        }
-*/
+
     }
 }

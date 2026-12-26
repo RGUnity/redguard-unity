@@ -20,6 +20,7 @@ public class ModelViewer : MonoBehaviour
     public int loadedWorldId = -1;
     public GameObject _objectRootGenerated;
     public List<GameObject> loadedObjects = new();
+    private ModelLoader loader;
 
     // Double-click-to-isolate
     private Vector2 mouseDownPosition;
@@ -106,34 +107,35 @@ public class ModelViewer : MonoBehaviour
     public void SpawnModel(string f3Dname, ModelFileType fileType, string colname)
     {
         // If the same model is already loaded, stop
-        if (f3Dname == minimalLoadedFileName)
+        if (f3Dname == minimalLoadedFileName && !glTFExporter.isAreaExport &&
+            fileType == glTFExporter.fileType && colname == glTFExporter.colName)
         {
             return;
         }
         
         PrepareLoad();
-        FFIModelLoader.ClearCache();
-        if (!FFIModelLoader.OpenPaletteContext(colname))
+        try
         {
-            print("Failed to open palette context: " + RgpreBindings.GetLastErrorMessage());
-            return;
+            switch (fileType)
+            {
+                case ModelFileType.file3D:
+                    loadedFileName = "/Redguard/fxart/" + f3Dname + ".3D";
+                    loadedObjects.Add(loader.Load3D(f3Dname, colname));
+                    break;
+                case ModelFileType.file3DC:
+                    loadedFileName = "/Redguard/fxart/" + f3Dname + ".3DC";
+                    loadedObjects.Add(loader.Load3DC(f3Dname, colname));
+                    break;
+                case ModelFileType.fileROB:
+                    loadedFileName = "/Redguard/fxart/" + f3Dname + ".ROB";
+                    loadedObjects = loader.LoadROB(f3Dname, colname);
+                    break;
+            }
         }
-        
-        loadedObjects = new List<GameObject>();
-        switch (fileType)
+        catch (System.IO.IOException ex)
         {
-            case ModelFileType.file3D:
-                loadedObjects.Add(FFIModelLoader.Load3D(f3Dname, colname));
-                loadedFileName = "/Redguard/fxart/" + f3Dname + ".3D";
-                break;
-            case ModelFileType.file3DC:
-                loadedObjects.Add(FFIModelLoader.Load3DC(f3Dname, colname));
-                loadedFileName = "/Redguard/fxart/" + f3Dname + ".3DC";
-                break;
-            case ModelFileType.fileROB:
-                loadedObjects = FFIModelLoader.LoadROB(f3Dname, colname);
-                loadedFileName = "/Redguard/fxart/" + f3Dname + ".ROB";
-                break;
+            LoadFailed(ex);
+            return;
         }
 
         minimalLoadedFileName = f3Dname;
@@ -158,24 +160,23 @@ public class ModelViewer : MonoBehaviour
     public void SpawnArea(int worldId, string RGM, string WLD, string COL, string prettyAreaName)
     {
         // If the same area is already loaded, stop
-        if (RGM == minimalLoadedFileName)
+        if (RGM == minimalLoadedFileName && glTFExporter.isAreaExport &&
+            WLD == loadedWLD && COL == loadedCOL && worldId == loadedWorldId)
         {
             return;
         }
         
         PrepareLoad();
-        FFIModelLoader.ClearCache();
-        bool opened = worldId >= 0
-            ? FFIModelLoader.OpenWorldContext(worldId)
-            : FFIModelLoader.OpenExplicitWorldContext(RGM, WLD, COL);
-        if (!opened)
+        try
         {
-            print("Failed to open world context: " + RgpreBindings.GetLastErrorMessage());
+            loadedObjects = loader.LoadArea(RGM, COL, WLD, worldId);
+        }
+        catch (System.IO.IOException ex)
+        {
+            LoadFailed(ex);
             return;
         }
-        
-        // Load Area objects
-        loadedObjects = FFIModelLoader.LoadArea(RGM, COL, WLD);
+
         minimalLoadedFileName = RGM;
         loadedWLD = WLD;
         loadedCOL = COL;
@@ -201,8 +202,22 @@ public class ModelViewer : MonoBehaviour
     
     private void PrepareLoad()
     {
+        loader?.Dispose();
+        loadedObjects.Clear();
+        minimalLoadedFileName = "";
         DeleteLoadedObject();
-        FFIModelLoader.CloseWorldContext();
+        loader = new ModelLoader();
+    }
+
+    private void LoadFailed(System.IO.IOException error)
+    {
+        loader.Dispose();
+        Debug.LogError(error.Message);
+    }
+
+    private void OnDestroy()
+    {
+        loader?.Dispose();
     }
 
     private void FinalizeLoad()
@@ -339,9 +354,6 @@ public class ModelViewer : MonoBehaviour
         if (string.IsNullOrEmpty(minimalLoadedFileName)) return;
 
         string fileName = minimalLoadedFileName;
-
-        // Clear caches so it rebuilds with the new palette
-        FFIModelLoader.ClearCache();
 
         // Force reload by clearing the name check
         string savedLoadedFileName = loadedFileName;
