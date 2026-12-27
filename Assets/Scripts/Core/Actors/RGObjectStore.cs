@@ -113,11 +113,17 @@ public class RGObjectStore
             namedScriptedObjects[objectName] = o;
         }
     }
-    public static void RemoveObject(uint id, string objectName)
+    public static void RemoveObject(uint id, string objectName, RGScriptedObject actor)
     {
         Debug.Log($"Removing item {id} with name {objectName}");
-        scriptedObjects.Remove(id);
-        if(objectName != null)
+        if (scriptedObjects != null && scriptedObjects.TryGetValue(id, out var registeredActor)
+            && ReferenceEquals(registeredActor, actor))
+        {
+            scriptedObjects.Remove(id);
+        }
+        if (objectName != null && namedScriptedObjects != null
+            && namedScriptedObjects.TryGetValue(objectName, out var namedActor)
+            && ReferenceEquals(namedActor, actor))
         {
             namedScriptedObjects.Remove(objectName);
         }

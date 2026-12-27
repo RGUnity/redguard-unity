@@ -131,11 +131,9 @@ public class RGScriptedObject : MonoBehaviour
 
     public RgmData.RGMRAHDItem RAHDData;
 
-    ~RGScriptedObject()
+    private void OnDestroy()
     {
-         // remove this object from the object store to prevent leaks
-         // Note that meshes will only get cleaned up after calling Resources.UnloadUnusedAssets
-         RGObjectStore.RemoveObject(objectId, objectName);
+        RGObjectStore.RemoveObject(objectId, objectName, this);
     }
 
     private void EnablePointLight(int radius)

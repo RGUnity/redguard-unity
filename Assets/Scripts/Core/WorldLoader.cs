@@ -226,6 +226,7 @@ public static class WorldLoader
         else
         {
             RGObjectStore.GetPlayer().Models = loader.Models;
+            RGObjectStore.GetPlayer().EnableScripting();
         }
 
         Vector3 playerSpawnPos = Vector3.zero;
