@@ -58,7 +58,7 @@ public class RGScriptedObject : MonoBehaviour
     Renderer modelRenderer;
     SkinnedMeshRenderer skinnedMeshRenderer => modelRenderer as SkinnedMeshRenderer;
     Light light;
-    MeshCollider collider;
+    Collider collider;
     AudioSource audioSource;
 
 	GameObject flat;
@@ -218,8 +218,32 @@ public class RGScriptedObject : MonoBehaviour
 
     private void AttachCollider(Mesh mesh)
     {
-        collider = gameObject.AddComponent<MeshCollider>();
-        collider.sharedMesh = mesh;
+        // TODO: these are semi-educated guesses
+        // CYRUS has a collider attached to the Player object, skip him
+        if(scriptName == "CYRUS")
+            ;
+        // attr_collide = 0 means static object?
+        else if(attributes[attr.collide] == 0)
+        {
+            // meshcollider for accurate collision box
+            MeshCollider meshcollider = gameObject.AddComponent<MeshCollider>();
+            meshcollider.sharedMesh = mesh;
+            collider = meshcollider;
+        }
+        // attr_collide = 15 means we have gravity/are an npc?
+        else if(attributes[attr.collide] == 15)
+        {
+            // need a capsule here in order to add the rigidbody
+            CapsuleCollider capsulecollider = gameObject.AddComponent<CapsuleCollider>();
+            collider = capsulecollider;
+
+            // gravity via rigidbody
+            Rigidbody rigidbody = gameObject.AddComponent<Rigidbody>();
+            rigidbody.freezeRotation = true;
+        }
+        // we also see attr_collide being 9 sometimes, no idea whats up with that
+
+
     }
 
     private void AttachStaticMesh(Mesh mesh, List<Material> materials)
@@ -288,6 +312,25 @@ public class RGScriptedObject : MonoBehaviour
             locations.Add(loc);
         }
 
+		try
+		{
+			script = new ScriptData(placement.scriptName, placement.id);
+		}
+		catch
+		{
+			script = null;
+		}
+		
+        attributes = new byte[256];
+        if (filergm.RAAT.attributes != null)
+        {
+            int attrOffset = RAHDData.RAATOffset;
+            if (attrOffset >= 0 && attrOffset <= filergm.RAAT.attributes.Length - 256)
+            {
+                Array.Copy(filergm.RAAT.attributes, attrOffset, attributes, 0, 256);
+            }
+        }
+
         allowAnimation = false;
         animationFrameOffset = 0;
 
@@ -314,26 +357,6 @@ public class RGScriptedObject : MonoBehaviour
             default:
                 Debug.Log($"unhandled type: {placement.type} for object {placement.scriptName} with model {placement.modelName}");
                 break;
-        }
-
-
-		try
-		{
-			script = new ScriptData(placement.scriptName, placement.id);
-		}
-		catch
-		{
-			script = null;
-		}
-		
-        attributes = new byte[256];
-        if (filergm.RAAT.attributes != null)
-        {
-            int attrOffset = RAHDData.RAATOffset;
-            if (attrOffset >= 0 && attrOffset <= filergm.RAAT.attributes.Length - 256)
-            {
-                Array.Copy(filergm.RAAT.attributes, attrOffset, attributes, 0, 256);
-            }
         }
 
         objectName = null;

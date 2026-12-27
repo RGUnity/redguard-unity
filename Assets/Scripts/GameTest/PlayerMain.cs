@@ -122,6 +122,7 @@ public partial class PlayerMain: MonoBehaviour
     [SerializeField] private PlayerMovementConfig config;
 
     private bool _isGrounded;
+
     public RGScriptedObject _currentScriptedGround = default;
 
     [SerializeField] private Vector3 _velocity;
@@ -138,9 +139,9 @@ public partial class PlayerMain: MonoBehaviour
     private bool IsGrounded()
     {
         float castRadius = 1.0f;
-        float castDistance = cc.height / 2 - (castRadius - 0.5f);
+        float castDistance = 1.0f;
 
-        if (Physics.SphereCast(transform.position, castRadius, Vector3.down, out RaycastHit sphereHit, castDistance, config.groundLayers))
+        if (Physics.SphereCast(cc.transform.position, castRadius, -cc.transform.up, out RaycastHit sphereHit, castDistance))
         {
 
             if (sphereHit.transform.TryGetComponent(out RGScriptedObject platform))
