@@ -14,8 +14,13 @@ internal sealed class AreaLoader
         var map = loader.Map;
         var placements = new RgmReader(Models.World, map, Models.Textures).ReadActors();
         RGObjectStore.mapMarkerList = new List<Vector3>();
+        int i=0;
         foreach (var marker in map.MPMK.items)
+        {
             RGObjectStore.AddMapMarker(RedguardSceneTransform.ConvertMarkerPosition(marker.posX, marker.posY, marker.posZ));
+            var obj = new GameObject($"MPMK_{i:D3}");
+            obj.transform.localPosition = RedguardSceneTransform.ConvertMarkerPosition(marker.posX, marker.posY, marker.posZ);
+            }
 
         // Initialize animation and script stores
         try

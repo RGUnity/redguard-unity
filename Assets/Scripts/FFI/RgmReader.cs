@@ -14,20 +14,6 @@ internal sealed class RgmReader
         this.textures = textures;
     }
 
-    private static int ReadSignedInt24(MemoryReader reader)
-    {
-        int value = reader.ReadByte() | (reader.ReadByte() << 8) | (reader.ReadByte() << 16);
-        if ((value & 0x00800000) != 0)
-        {
-            value |= unchecked((int)0xFF000000);
-        }
-
-        return value;
-    }
-
-    private static int ReadUnsignedInt24(MemoryReader reader)
-        => reader.ReadByte() | (reader.ReadByte() << 8) | (reader.ReadByte() << 16);
-
     private static int ReadLegacyShiftedInt24(MemoryReader reader)
     {
         int b0 = reader.ReadByte();
@@ -236,11 +222,11 @@ internal sealed class RgmReader
             mpob.unknown1 = reader.ReadInt16();                     // unknown1 2 bytes
 
             // positions are 24-bit + 1 padding byte each
-            mpob.posX = ReadSignedInt24(reader);
+            mpob.posX = reader.ReadInt24();
             reader.ReadByte();
-            mpob.posY = ReadSignedInt24(reader);
+            mpob.posY = reader.ReadInt24();
             reader.ReadByte();
-            mpob.posZ = ReadUnsignedInt24(reader);
+            mpob.posZ = reader.ReadInt24();
 
             mpob.anglex = reader.ReadInt32();                       // 4 bytes
             mpob.angley = reader.ReadInt32();                       // 4 bytes

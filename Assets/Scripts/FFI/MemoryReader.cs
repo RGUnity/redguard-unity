@@ -86,6 +86,30 @@ public sealed class MemoryReader
         return value;
     }
 
+    public int ReadInt24()
+    {
+        EnsureAvailable(3);
+
+        int value = data[position+0] | (data[position+1] << 8) | (data[position+2] << 16);
+        if ((value & 0x00800000) != 0)
+        {
+            value |= unchecked((int)0xFF000000);
+        }
+
+
+        position += 3;
+        return value;
+    }
+
+    public int ReadUInt24()
+    {
+        EnsureAvailable(3);
+
+        int value = data[position+0] | (data[position+1] << 8) | (data[position+2] << 16);
+        position += 3;
+        return value;
+    }
+
     public short PeekInt16()
     {
         EnsureAvailable(2);
