@@ -128,6 +128,8 @@ public partial class PlayerMain: MonoBehaviour
     [SerializeField] private Vector3 _velocity;
     [SerializeField] private float _yRotation;
 
+    public bool _isGrounded;
+
     public void SetPositionAndRotation(Vector3 pos, Quaternion rot)
     {   
         // disable CC, otherwise it will overwrite transform
