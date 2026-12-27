@@ -31,6 +31,8 @@ internal sealed class TextureStore
         = new Dictionary<(IntPtr, ushort, byte, TextureOptions), List<Texture2D>>();
     private readonly Dictionary<(string path, int frame, TextureOptions options), Texture2D> images
         = new Dictionary<(string, int, TextureOptions), Texture2D>();
+    private readonly Dictionary<(string path, string palette, TextureOptions options), (Texture2D Texture, float Scale)> bsiImages
+        = new Dictionary<(string, string, TextureOptions), (Texture2D, float)>();
     private readonly HashSet<(ushort bank, byte image)> firstTexelKeyedImages
         = new HashSet<(ushort, byte)>();
 
@@ -38,6 +40,7 @@ internal sealed class TextureStore
     {
         Frames.Clear();
         images.Clear();
+        bsiImages.Clear();
         firstTexelKeyedImages.Clear();
     }
 
@@ -210,6 +213,29 @@ internal sealed class TextureStore
         {
             RgpreBindings.FreeBuffer(buffer.handle);
         }
+    }
+
+    // Standalone BSI file. Without a palette the raw indices become an R8 mask.
+    internal (Texture2D Texture, float Scale) LoadBsi(string path, string palettePath, TextureOptions options)
+    {
+        var key = (path, palettePath, options);
+        if (bsiImages.TryGetValue(key, out var cached)) return cached;
+
+        var image = new BsiImage(File.ReadAllBytes(path));
+        var pixels = palettePath == null ? null : image.PalettePixels(File.ReadAllBytes(palettePath));
+        var texture = new Texture2D(image.Width, image.Height,
+            pixels == null ? TextureFormat.R8 : TextureFormat.RGBA32, false, options.Linear)
+        {
+            name = Path.GetFileNameWithoutExtension(path),
+            filterMode = options.Filter,
+            wrapMode = options.Wrap
+        };
+        if (pixels == null)
+            texture.LoadRawTextureData(image.Indices);
+        else
+            texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return bsiImages[key] = (texture, image.Scale);
     }
 
     private static int RgbaSize(int width, int height)

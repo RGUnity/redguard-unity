@@ -98,6 +98,7 @@ public static class WorldLoader
 
         WorldStateHost host = EnsureStateHost();
         host.hasActiveWorld = false;
+        WorldSky.Clear(host.gameObject);
     }
 
     public static bool LoadWorldIfRequested()
@@ -182,6 +183,8 @@ public static class WorldLoader
         host.worldId = worldData.worldId;
         host.playerSpawnLocation = playerSpawnLocation;
         host.playerSpawnOrientation = playerSpawnOrientation;
+
+        WorldSky.Apply(host.gameObject, loader.Models.Textures, worldData);
 
         // load the player
         LoadPlayer(playerSpawnLocation, playerSpawnOrientation);

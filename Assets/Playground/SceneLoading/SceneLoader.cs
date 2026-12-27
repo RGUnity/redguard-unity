@@ -23,6 +23,7 @@ public class SceneLoader : MonoBehaviour
 
     public void SpawnArea(string RGM, string WLD, string COL)
     {
+        WorldSky.Clear(gameObject);
         Destroy(_sceneSubRoot);
         _sceneSubRoot = new GameObject();
         _sceneSubRoot.transform.SetParent(sceneParent.transform);
@@ -38,6 +39,7 @@ public class SceneLoader : MonoBehaviour
         }
 
         SwitchTextureFilterMode(FilterMode.Point);
+        WorldSky.Apply(gameObject, loader.Models.Textures, -1, RGM, WLD, COL);
         EnableAnimations(true);
 
         print("Loaded area: " + RGM);

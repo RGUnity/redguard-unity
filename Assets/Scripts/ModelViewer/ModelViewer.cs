@@ -186,6 +186,7 @@ public class ModelViewer : MonoBehaviour
         glTFExporter.colName = COL;
         glTFExporter.isAreaExport = true;
         glTFExporter.modelName = "";
+        WorldSky.Apply(gameObject, loader.Models.Textures, worldId, RGM, WLD, COL);
 
         if (WLD.Equals(string.Empty))
         {
@@ -262,6 +263,7 @@ public class ModelViewer : MonoBehaviour
 
     private void DeleteLoadedObject()
     {
+        WorldSky.Clear(gameObject);
         // objectRootGenerated is simply a new GameObject that makes deleting objects easier
         if (_objectRootGenerated)
         {

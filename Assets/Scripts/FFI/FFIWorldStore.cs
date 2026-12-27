@@ -15,6 +15,9 @@ public static class FFIWorldStore
         public string skyBoxBSI;
         public string sunImage;
         public string loadScreen;
+        internal int skyLevel, skyScale, skySpeed;
+        internal int sunAngle, sunSkew, sunScale;
+        internal Color32 fogColor, sunTint;
     }
 
     private static Dictionary<int, WorldData> cachedWorldList;
@@ -71,7 +74,9 @@ public static class FFIWorldStore
                     skyBoxGXA = string.Empty,
                     skyBoxBSI = string.Empty,
                     sunImage = string.Empty,
-                    loadScreen = string.Empty
+                    loadScreen = string.Empty,
+                    fogColor = new Color32(0, 0, 0, 255),
+                    sunTint = new Color32(255, 255, 200, 255)
                 };
             }
 
@@ -95,6 +100,14 @@ public static class FFIWorldStore
                 case "world_sunimg":
                     w.sunImage = ToUpperStem(val);
                     break;
+                case "world_skylevel": int.TryParse(val, out w.skyLevel); break;
+                case "world_skyscale": int.TryParse(val, out w.skyScale); break;
+                case "world_skyspeed": int.TryParse(val, out w.skySpeed); break;
+                case "world_sunangle": int.TryParse(val, out w.sunAngle); break;
+                case "world_sunskew": int.TryParse(val, out w.sunSkew); break;
+                case "world_sunscale": int.TryParse(val, out w.sunScale); break;
+                case "world_sunimgrgb": w.sunTint = ParseRgb(val, w.sunTint); break;
+                case "world_fogrgb": w.fogColor = ParseRgb(val, w.fogColor); break;
                 case "world_flash_filename":
                     w.loadScreen = ToUpperStem(val);
                     break;
@@ -104,6 +117,14 @@ public static class FFIWorldStore
         }
 
         return cachedWorldList;
+    }
+
+    private static Color32 ParseRgb(string value, Color32 fallback)
+    {
+        var parts = value.Split(',');
+        return parts.Length == 3 && byte.TryParse(parts[0], out byte r)
+            && byte.TryParse(parts[1], out byte g) && byte.TryParse(parts[2], out byte b)
+            ? new Color32(r, g, b, 255) : fallback;
     }
 
     public static void ClearCache()
