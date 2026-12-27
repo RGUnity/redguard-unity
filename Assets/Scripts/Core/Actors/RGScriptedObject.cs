@@ -44,6 +44,7 @@ public class RGScriptedObject : MonoBehaviour
 	public uint objectId;
 	public string scriptName;
 	internal ModelCache Models { get; set; }
+	internal RgmNavigationGraph Navigation { get; set; }
 
     Vector3 originalRotation;
 
@@ -108,6 +109,7 @@ public class RGScriptedObject : MonoBehaviour
         // animating
         public bool animationFinished;
         public Queue<(int animId, int startFrame)> animationQueue;
+        public Queue<Vector3> pathTargets;
         public bool animAlwaysExitFcn()
         {
             return true;
@@ -119,6 +121,7 @@ public class RGScriptedObject : MonoBehaviour
         public TaskData()
         {
             type = TaskType.task_idle;
+            pathTargets = new Queue<Vector3>();
         }
         // if we are animating in a dialog, we want to wait for dialog too
         public bool dialog;
@@ -130,6 +133,11 @@ public class RGScriptedObject : MonoBehaviour
     public Func<uint, bool, int[], int>[] functions;
 
     public RgmData.RGMRAHDItem RAHDData;
+    public RgmData.RGMRAEXItem RAEXData;
+    public RgmData.RGMMPSZItem? PrimaryBounds { get; private set; }
+    public RgmData.RGMMPSZItem? CombatBounds { get; private set; }
+    public RgmData.RGMMPSZItem? DeadBounds { get; private set; }
+    public List<RgmData.RGMRAVCItem> CollisionVolumes { get; private set; }
 
     ~RGScriptedObject()
     {
@@ -283,14 +291,36 @@ public class RGScriptedObject : MonoBehaviour
             AttachStaticMesh(flatModel.Mesh, flatModel.Materials);
     }
 
+    private static RgmData.RGMMPSZItem? BoundsAt(RgmData map, int index)
+    {
+        if (index < 0 || index >= map.MPSZ.items.Count) return null;
+        return map.MPSZ.items[index];
+    }
+
     internal void Initialize(RgmData.RGMMPOBItem placement, ModelLoader loader)
     {
         scriptName = placement.scriptName;
         Models = loader.Models;
+        Navigation = loader.Navigation;
         var filergm = loader.Map;
         if (!filergm.RAHD.dict.TryGetValue(scriptName, out RAHDData))
         {
             RAHDData = new RgmData.RGMRAHDItem();
+        }
+
+        int raexIndex = RAHDData.RAEXOffset / 30;
+        if (RAHDData.RAEXOffset >= 0 && RAHDData.RAEXOffset % 30 == 0
+            && raexIndex < filergm.RAEX.items.Count)
+            RAEXData = filergm.RAEX.items[raexIndex];
+        PrimaryBounds = BoundsAt(filergm, RAHDData.MPSZNormalId);
+        CombatBounds = BoundsAt(filergm, RAHDData.MPSZCombatId);
+        DeadBounds = BoundsAt(filergm, RAHDData.MPSZDeadId);
+        CollisionVolumes = new List<RgmData.RGMRAVCItem>();
+        if (RAHDData.RAVCOffset >= 0 && RAHDData.RAVCOffset % 9 == 0 && RAHDData.RAVCCount > 0)
+        {
+            int ravcIndex = RAHDData.RAVCOffset / 9;
+            for (int i = 0; i < RAHDData.RAVCCount && ravcIndex + i < filergm.RAVC.items.Count; i++)
+                CollisionVolumes.Add(filergm.RAVC.items[ravcIndex + i]);
         }
 
         Vector3 position = RedguardSceneTransform.ConvertMpobPosition(placement.posX, placement.posY, placement.posZ);
@@ -685,15 +715,22 @@ public class RGScriptedObject : MonoBehaviour
                 }
                 break;
             case TaskType.task_pathfinding:
-                // TODO: actual pathfinding :D
                 taskData.timer += frameTime;
+                if (taskData.pathTargets == null || taskData.pathTargets.Count == 0)
+                {
+                    taskData.type = TaskType.task_idle;
+                    break;
+                }
+                taskData.positionTarget = taskData.pathTargets.Peek();
                 Vector3 twd = Vector3.MoveTowards(transform.position,
                                                   taskData.positionTarget,
                                                   taskData.moveSpeed*frameTime);
                 transform.position = twd;
                 if(twd == taskData.positionTarget)
                 {
-                    taskData.type = TaskType.task_idle;
+                    taskData.pathTargets.Dequeue();
+                    if (taskData.pathTargets.Count == 0)
+                        taskData.type = TaskType.task_idle;
                 }
                 break;
             case TaskType.task_facing:
@@ -1781,15 +1818,19 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     /*task 292*/
     public int MoveMarker(uint caller, bool multitask, int[] i /*2*/)	
     {
-        // pathfinds toward marker TODO: do we need to play animations?
         // i[0]: map marker to move towards
         // i[1]: TODO: UNKNOWN, maybe facing to end up at?
+        if (RGObjectStore.mapMarkerList == null || i[0] < 0 || i[0] >= RGObjectStore.mapMarkerList.Count)
+            return 0;
         TaskData newTask = new TaskData();
         newTask.type = TaskType.task_pathfinding;
         newTask.duration = ((float)i[0])*TIME_VAL;;
         newTask.timer = 0;
 
         newTask.positionTarget = RGObjectStore.mapMarkerList[i[0]];
+        newTask.pathTargets = Navigation != null
+            ? Navigation.BuildPath(transform.position, newTask.positionTarget)
+            : new Queue<Vector3>(new[] { newTask.positionTarget });
 
         // TODO: scaling?
         newTask.moveSpeed = ((float)attributes[attr.forward_walk]);
