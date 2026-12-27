@@ -11,7 +11,7 @@ public class LoadWorld : MonoBehaviour
     void Start()
     {
 // OBS entry
-        WorldLoader.RequestLoadWorld(worldId,spawnLocation,0);
+//        WorldLoader.RequestLoadWorld(worldId,spawnLocation,0);
 // OBS exit
 //        WorldLoader.RequestLoadWorld(1,6,1024);
 // TEMPLE entry
@@ -23,7 +23,7 @@ public class LoadWorld : MonoBehaviour
 // SILVER1 entry
 //        WorldLoader.RequestLoadWorld(18,0,1024);
 // HARBTOW exit 1
-//        WorldLoader.RequestLoadWorld(1,22,1024);
+        WorldLoader.RequestLoadWorld(1,22,1024);
         WorldLoader.LoadWorldIfRequested();
 
         if (loadMusic)
