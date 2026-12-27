@@ -739,7 +739,7 @@ public static class RGRGMScriptStore
             }
 
             tmp_arr = new byte[256];
-            Array.Copy(RAAT.attributes, script_i*256, tmp_arr, 0, 256);
+            Array.Copy(RAAT.attributes, RAHD.RAATOffset, tmp_arr, 0, 256);
             scriptAttributes = new List<byte>(tmp_arr);
 
             threadStart = RAHD.RASCThreadStart;

@@ -329,8 +329,8 @@ public class RGScriptedObject : MonoBehaviour
         attributes = new byte[256];
         if (filergm.RAAT.attributes != null)
         {
-            int attrOffset = RAHDData.index * 256;
-            if (attrOffset >= 0 && attrOffset + 256 <= filergm.RAAT.attributes.Length)
+            int attrOffset = RAHDData.RAATOffset;
+            if (attrOffset >= 0 && attrOffset <= filergm.RAAT.attributes.Length - 256)
             {
                 Array.Copy(filergm.RAAT.attributes, attrOffset, attributes, 0, 256);
             }
