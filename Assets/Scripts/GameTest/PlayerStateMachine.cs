@@ -166,6 +166,12 @@ public partial class PlayerMain: MonoBehaviour
             main._velocity = Vector3.zero;
             main._yRotation = 0.0f;
         }
+        public override void InternalEntry()
+        {
+            main.player.SetAnim((int)RGRGMAnimStore.AnimGroup.anim_panic, 0);
+            main._velocity = Vector3.zero;
+            main._yRotation = 0.0f;
+        }
     }
     public class State_locked: State
     {
