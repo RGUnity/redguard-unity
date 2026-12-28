@@ -14,6 +14,17 @@ For more details visit the [wiki](https://github.com/RGUnity/redguard-unity/wiki
 ## Downloads
 You can download the latest build on the [releases page](https://github.com/RGUnity/redguard-unity/releases) (currently Windows only)
 
+## Native plugin compatibility
+
+Use **Tools > rgpre > Update to Latest** to install native plugins, then restart
+Unity so the Editor loads the updated library. Reimporting plugin files does not
+unload an already loaded native library.
+
+Typed RGM metadata requires **rgpre v0.22.0 or newer**, which exports
+`rg_get_world_rgm_runtime` with RGRM v1 support. Older plugins, including
+v0.21.0, are incompatible with this loader. Update the plugins and restart
+Unity before loading a world.
+
 ## Project Status
 This project is still in the earliest stages. At the moment, the focus is on making asset loaders such as for 3D models and textures.
 

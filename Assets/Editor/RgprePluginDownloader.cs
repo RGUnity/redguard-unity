@@ -207,6 +207,9 @@ public static class RgprePluginDownloader
             AssetDatabase.Refresh();
 
             Debug.Log($"[rgpre] Updated to {resolvedVersion}: {succeeded} platforms succeeded, {failed} failed.");
+            if (succeeded > 0)
+                Debug.LogWarning("[rgpre] Restart Unity before using the updated native plugins. " +
+                    "Unity may continue using the previously loaded native library until the Editor exits.");
         }
         catch (Exception ex)
         {
