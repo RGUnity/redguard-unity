@@ -4,8 +4,6 @@ using System.Text;
 
 internal static class RgpreBindings
 {
-    private static bool worldRgmRuntimeUnavailable;
-
     [StructLayout(LayoutKind.Sequential)]
     public struct ByteBuffer
     {
@@ -445,27 +443,7 @@ internal static class RgpreBindings
     public static IntPtr GetWorldDescriptor(IntPtr worldHandle) => GetWorldDescriptorNative(worldHandle);
     public static IntPtr GetWorldTerrain(IntPtr worldHandle) => GetWorldTerrainNative(worldHandle);
     public static IntPtr GetWorldPlacements(IntPtr worldHandle) => GetWorldPlacementsNative(worldHandle);
-    public static IntPtr GetWorldRgmRuntime(IntPtr worldHandle)
-    {
-        if (worldHandle == IntPtr.Zero || worldRgmRuntimeUnavailable)
-            return IntPtr.Zero;
-
-        try
-        {
-            return GetWorldRgmRuntimeNative(worldHandle);
-        }
-        catch (EntryPointNotFoundException)
-        {
-            worldRgmRuntimeUnavailable = true;
-            UnityEngine.Debug.LogWarning(
-                "[rgpre] The loaded native plugin does not export rg_get_world_rgm_runtime. " +
-                "Continuing with legacy world loading; typed RGM metadata (walk maps, bounds, " +
-                "collision volumes, lights, ropes and flats) will be unavailable. " +
-                "Install a native rgpre build with RGRM v1 support, then restart Unity. " +
-                "Updating the plugin files without restarting does not replace the loaded native library.");
-            return IntPtr.Zero;
-        }
-    }
+    public static IntPtr GetWorldRgmRuntime(IntPtr worldHandle) => GetWorldRgmRuntimeNative(worldHandle);
     public static IntPtr DecodeTextureWorld(IntPtr worldHandle, ushort textureId, byte imageId) => DecodeTextureWorldNative(worldHandle, textureId, imageId);
     public static IntPtr DecodeTextureAllFramesWorld(IntPtr worldHandle, ushort textureId, byte imageId) => DecodeTextureAllFramesWorldNative(worldHandle, textureId, imageId);
     public static int RgmSectionCountWorld(IntPtr worldHandle, string sectionTag) => RgmSectionCountWorldNative(worldHandle, sectionTag);
