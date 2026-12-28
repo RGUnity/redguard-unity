@@ -14,6 +14,20 @@ For more details visit the [wiki](https://github.com/RGUnity/redguard-unity/wiki
 ## Downloads
 You can download the latest build on the [releases page](https://github.com/RGUnity/redguard-unity/releases) (currently Windows only)
 
+## Native plugin compatibility
+
+Use **Tools > rgpre > Update to Latest** to install native plugins, then restart
+Unity so the Editor loads the updated library. Reimporting plugin files does not
+unload an already loaded native library.
+
+Typed RGM metadata requires a native build exporting `rg_get_world_rgm_runtime`
+with RGRM v1 support (introduced in redguard-preservation commit
+`0837a26fa7d6996d01ebec3a51e1071fbc013208`). The published `v0.21.0` release
+predates that export. Until a release includes it, use a build containing that
+commit to enable typed metadata. Older plugins still load worlds through the
+legacy path and log one warning; walk maps, actor bounds, collision volumes,
+local lights, ropes and flats from the typed interface remain unavailable.
+
 ## Project Status
 This project is still in the earliest stages. At the moment, the focus is on making asset loaders such as for 3D models and textures.
 

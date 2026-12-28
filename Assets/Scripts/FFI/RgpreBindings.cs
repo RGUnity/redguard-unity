@@ -4,6 +4,8 @@ using System.Text;
 
 internal static class RgpreBindings
 {
+    private static bool worldRgmRuntimeUnavailable;
+
     [StructLayout(LayoutKind.Sequential)]
     public struct ByteBuffer
     {
@@ -141,6 +143,136 @@ internal static class RgpreBindings
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmHeader
+    {
+        public int magic;
+        public uint version;
+        public uint walkMapCount;
+        public uint walkNodeCount;
+        public uint routeCount;
+        public uint ravcCount;
+        public uint mpszCount;
+        public uint raexCount;
+        public uint localLightCount;
+        public uint ropeCount;
+        public uint flatCount;
+        public uint rafsCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmWalkMap
+    {
+        public uint mapId;
+        public int posX, posY, posZ;
+        public uint radius;
+        public uint nodeStart;
+        public uint nodeCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmWalkNode
+    {
+        public uint mapIndex;
+        public ushort posX;
+        public short posY;
+        public ushort posZ;
+        public byte reserved;
+        private byte _pad;
+        public uint routeStart;
+        public uint routeCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmRoute
+    {
+        public ushort targetNodeId;
+        public ushort cost;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmRavc
+    {
+        public sbyte offsetX, offsetY, offsetZ;
+        private byte _pad0;
+        public ushort vertex;
+        private ushort _pad1;
+        public uint radius;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmMpsz
+    {
+        public byte flags;
+        private byte _pad0, _pad1, _pad2;
+        public int totalX, totalY, totalZ;
+        public int centerX, centerY, centerZ;
+        public int posX, posY, posZ;
+        public int negX, negY, negZ;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmRaex
+    {
+        public short grip0, grip1, scabbard0, scabbard1, unknown08;
+        public short textureId, vVertex, vSize, tauntId;
+        public short unknown12, unknown14, unknown16;
+        public short rangeMin, rangeIdeal, rangeMax;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmLocalLight
+    {
+        public uint link;
+        public uint worldId;
+        public int posX, posY, posZ;
+        public short radius;
+        public short field16;
+        public short red, green, blue;
+        public byte field1e;
+        public byte active;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)] public byte[] field20;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 4)] public byte[] field26;
+        private ushort _pad;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmRope
+    {
+        public uint id;
+        public int posX, posY, posZ;
+        public int angleY;
+        public int ropeType;
+        public int swing;
+        public int speed;
+        public short length;
+        public byte unknown0;
+        private byte _pad;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)] public byte[] staticModel;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)] public byte[] ropeModel;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 7)] public int[] unknown1;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmFlat
+    {
+        public uint id;
+        public int posX, posY, posZ;
+        public ushort textureId;
+        public byte imageId;
+        private byte _pad;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct RgrmRafs
+    {
+        public byte flags;
+        private byte _pad;
+        public ushort animationGroup;
+        public short centerX, centerY, centerZ;
+        public short radius;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct RgWorldDescriptor
     {
         public int worldId;
@@ -194,6 +326,9 @@ internal static class RgpreBindings
 
     [DllImport("rgpre", EntryPoint = "rg_get_world_placements", CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr GetWorldPlacementsNative(IntPtr worldHandle);
+
+    [DllImport("rgpre", EntryPoint = "rg_get_world_rgm_runtime", CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr GetWorldRgmRuntimeNative(IntPtr worldHandle);
 
     [DllImport("rgpre", EntryPoint = "rg_decode_texture_world", CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr DecodeTextureWorldNative(IntPtr worldHandle, ushort textureId, byte imageId);
@@ -310,6 +445,27 @@ internal static class RgpreBindings
     public static IntPtr GetWorldDescriptor(IntPtr worldHandle) => GetWorldDescriptorNative(worldHandle);
     public static IntPtr GetWorldTerrain(IntPtr worldHandle) => GetWorldTerrainNative(worldHandle);
     public static IntPtr GetWorldPlacements(IntPtr worldHandle) => GetWorldPlacementsNative(worldHandle);
+    public static IntPtr GetWorldRgmRuntime(IntPtr worldHandle)
+    {
+        if (worldHandle == IntPtr.Zero || worldRgmRuntimeUnavailable)
+            return IntPtr.Zero;
+
+        try
+        {
+            return GetWorldRgmRuntimeNative(worldHandle);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            worldRgmRuntimeUnavailable = true;
+            UnityEngine.Debug.LogWarning(
+                "[rgpre] The loaded native plugin does not export rg_get_world_rgm_runtime. " +
+                "Continuing with legacy world loading; typed RGM metadata (walk maps, bounds, " +
+                "collision volumes, lights, ropes and flats) will be unavailable. " +
+                "Install a native rgpre build with RGRM v1 support, then restart Unity. " +
+                "Updating the plugin files without restarting does not replace the loaded native library.");
+            return IntPtr.Zero;
+        }
+    }
     public static IntPtr DecodeTextureWorld(IntPtr worldHandle, ushort textureId, byte imageId) => DecodeTextureWorldNative(worldHandle, textureId, imageId);
     public static IntPtr DecodeTextureAllFramesWorld(IntPtr worldHandle, ushort textureId, byte imageId) => DecodeTextureAllFramesWorldNative(worldHandle, textureId, imageId);
     public static int RgmSectionCountWorld(IntPtr worldHandle, string sectionTag) => RgmSectionCountWorldNative(worldHandle, sectionTag);
