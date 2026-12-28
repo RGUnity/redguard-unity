@@ -35,7 +35,6 @@ internal sealed class RgmReader
     internal IEnumerable<RgmData.RGMMPOBItem> ReadActors()
     {
         textures.SetFirstTexelKeyedImages(GetSection("FLAT"));
-        RgmRuntimeDeserializer.Populate(RgpreBindings.GetWorldRgmRuntime(world), map);
         PopulateRawSections();
         ParseRAHD(GetSection("RAHD"));
         ParseMPMK(GetSection("MPMK"));
@@ -191,7 +190,6 @@ internal sealed class RgmReader
             item.unknown9 = reader.ReadInt16();
             item.textureId = reader.ReadInt16();
             item.RAVCOffset = reader.ReadInt32();
-            item.RAVCCount = reader.ReadInt32();
 
             map.RAHD.dict[item.scriptName] = item;
         }
