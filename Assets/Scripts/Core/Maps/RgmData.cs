@@ -16,7 +16,6 @@ public class RgmData
     public struct RGMRAHDItem
     {
         public int index;
-        public int unknown0;
         public int unknown1;
         public string scriptName;
         public int MPOBCount;
@@ -93,6 +92,7 @@ public class RgmData
     public struct RGMRAHDSection
     {
         public uint num_items;
+        public uint defChecksum;
         public Dictionary<string, RGMRAHDItem> dict;
     }
 
