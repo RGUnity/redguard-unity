@@ -137,18 +137,18 @@ internal sealed class RgmReader
 
     private void ParseRAHD(byte[] rahdBytes)
     {
-        if (rahdBytes == null || rahdBytes.Length <= 4)
+        if (rahdBytes == null || rahdBytes.Length == 0)
         {
             return;
         }
 
         var reader = new MemoryReader(rahdBytes);
-        uint numItems = (uint)reader.ReadInt32();
-        for (int i = 0; i < (int)numItems; i++)
+        map.RAHD.num_items = (uint)reader.ReadInt32();
+        map.RAHD.defChecksum = (uint)reader.ReadInt32();
+        for (int i = 0; i < map.RAHD.num_items; i++)
         {
             var item = new RgmData.RGMRAHDItem();
             item.index = i;
-            item.unknown0 = reader.ReadInt32();
             item.unknown1 = reader.ReadInt32();
             char[] nameChars = reader.ReadChars(9);
             item.scriptName = new string(nameChars).Split('\0')[0];
