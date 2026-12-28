@@ -173,7 +173,7 @@ public static class WorldLoader
         {
             loader.Dispose();
             loader = null;
-            Debug.LogError($"Failed to load world {worldData.worldId}: {ex.Message}");
+            Debug.LogError($"Failed to load world {worldData.worldId}: {ex.Message}\nStacktrace: {ex.StackTrace}");
             return;
         }
 

@@ -120,7 +120,7 @@ public sealed class MemoryReader
     {
         if (position < 0 || position + count > data.Length)
         {
-            throw new EndOfStreamException("Attempted to read past end of MemoryReader data.");
+            throw new EndOfStreamException($"MemoryReader error: read address 0x{position:X} + {count} is greater than buffer length 0x{data.Length:X}.");
         }
     }
 }
