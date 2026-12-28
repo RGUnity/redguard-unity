@@ -17,12 +17,6 @@ public static class RedguardSceneTransform
             -posY * SceneScale,
             -((0xFFFFFF - posZ) * SceneScale));
 
-    public static Vector3Int InverseMarkerPosition(Vector3 position)
-        => new Vector3Int(
-            Mathf.RoundToInt(position.x / SceneScale),
-            Mathf.RoundToInt(-position.y / SceneScale),
-            Mathf.RoundToInt(0xFFFFFF + position.z / SceneScale));
-
     public static Vector3 ConvertSceneOffset(int offsetX, int offsetY, int offsetZ)
         => new Vector3(
             offsetX * SceneOffsetScale,

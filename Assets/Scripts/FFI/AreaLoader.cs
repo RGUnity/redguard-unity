@@ -13,7 +13,6 @@ internal sealed class AreaLoader
     {
         var map = loader.Map;
         var placements = new List<RgmData.RGMMPOBItem>(new RgmReader(Models.World, map, Models.Textures).ReadActors());
-        loader.Navigation = new RgmNavigationGraph(map.WDNM);
         RGObjectStore.mapMarkerList = new List<Vector3>();
         foreach (var marker in map.MPMK.items)
             RGObjectStore.AddMapMarker(RedguardSceneTransform.ConvertMarkerPosition(marker.posX, marker.posY, marker.posZ));

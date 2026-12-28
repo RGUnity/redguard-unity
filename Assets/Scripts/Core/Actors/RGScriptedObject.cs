@@ -44,7 +44,6 @@ public class RGScriptedObject : MonoBehaviour
 	public uint objectId;
 	public string scriptName;
 	internal ModelCache Models { get; set; }
-	internal RgmNavigationGraph Navigation { get; set; }
 
     Vector3 originalRotation;
 
@@ -109,7 +108,6 @@ public class RGScriptedObject : MonoBehaviour
         // animating
         public bool animationFinished;
         public Queue<(int animId, int startFrame)> animationQueue;
-        public Queue<Vector3> pathTargets;
         public bool animAlwaysExitFcn()
         {
             return true;
@@ -121,7 +119,6 @@ public class RGScriptedObject : MonoBehaviour
         public TaskData()
         {
             type = TaskType.task_idle;
-            pathTargets = new Queue<Vector3>();
         }
         // if we are animating in a dialog, we want to wait for dialog too
         public bool dialog;
@@ -301,7 +298,6 @@ public class RGScriptedObject : MonoBehaviour
     {
         scriptName = placement.scriptName;
         Models = loader.Models;
-        Navigation = loader.Navigation;
         var filergm = loader.Map;
         if (!filergm.RAHD.dict.TryGetValue(scriptName, out RAHDData))
         {
@@ -715,22 +711,15 @@ public class RGScriptedObject : MonoBehaviour
                 }
                 break;
             case TaskType.task_pathfinding:
+                // TODO: actual pathfinding :D
                 taskData.timer += frameTime;
-                if (taskData.pathTargets == null || taskData.pathTargets.Count == 0)
-                {
-                    taskData.type = TaskType.task_idle;
-                    break;
-                }
-                taskData.positionTarget = taskData.pathTargets.Peek();
                 Vector3 twd = Vector3.MoveTowards(transform.position,
                                                   taskData.positionTarget,
                                                   taskData.moveSpeed*frameTime);
                 transform.position = twd;
                 if(twd == taskData.positionTarget)
                 {
-                    taskData.pathTargets.Dequeue();
-                    if (taskData.pathTargets.Count == 0)
-                        taskData.type = TaskType.task_idle;
+                    taskData.type = TaskType.task_idle;
                 }
                 break;
             case TaskType.task_facing:
@@ -1818,19 +1807,15 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     /*task 292*/
     public int MoveMarker(uint caller, bool multitask, int[] i /*2*/)	
     {
+        // pathfinds toward marker TODO: do we need to play animations?
         // i[0]: map marker to move towards
         // i[1]: TODO: UNKNOWN, maybe facing to end up at?
-        if (RGObjectStore.mapMarkerList == null || i[0] < 0 || i[0] >= RGObjectStore.mapMarkerList.Count)
-            return 0;
         TaskData newTask = new TaskData();
         newTask.type = TaskType.task_pathfinding;
         newTask.duration = ((float)i[0])*TIME_VAL;;
         newTask.timer = 0;
 
         newTask.positionTarget = RGObjectStore.mapMarkerList[i[0]];
-        newTask.pathTargets = Navigation != null
-            ? Navigation.BuildPath(transform.position, newTask.positionTarget)
-            : new Queue<Vector3>(new[] { newTask.positionTarget });
 
         // TODO: scaling?
         newTask.moveSpeed = ((float)attributes[attr.forward_walk]);

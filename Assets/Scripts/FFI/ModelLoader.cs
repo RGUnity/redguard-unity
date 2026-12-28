@@ -17,7 +17,6 @@ public sealed class ModelLoader : IDisposable
     internal readonly ModelCache Models = new ModelCache();
     internal readonly Dictionary<uint, RGScriptedObject> ScriptedObjects = new Dictionary<uint, RGScriptedObject>();
     internal RgmData Map { get; private set; }
-    internal RgmNavigationGraph Navigation { get; set; }
 
     public GameObject Load3D(string name, string paletteName) => LoadModel(name, ".3D", paletteName);
     public GameObject Load3DC(string name, string paletteName) => LoadModel(name, ".3DC", paletteName);
