@@ -130,11 +130,6 @@ public class RGScriptedObject : MonoBehaviour
     public Func<uint, bool, int[], int>[] functions;
 
     public RgmData.RGMRAHDItem RAHDData;
-    public RgmData.RGMRAEXItem RAEXData;
-    public RgmData.RGMMPSZItem? PrimaryBounds { get; private set; }
-    public RgmData.RGMMPSZItem? CombatBounds { get; private set; }
-    public RgmData.RGMMPSZItem? DeadBounds { get; private set; }
-    public List<RgmData.RGMRAVCItem> CollisionVolumes { get; private set; }
 
     ~RGScriptedObject()
     {
@@ -288,12 +283,6 @@ public class RGScriptedObject : MonoBehaviour
             AttachStaticMesh(flatModel.Mesh, flatModel.Materials);
     }
 
-    private static RgmData.RGMMPSZItem? BoundsAt(RgmData map, int index)
-    {
-        if (index < 0 || index >= map.MPSZ.items.Count) return null;
-        return map.MPSZ.items[index];
-    }
-
     internal void Initialize(RgmData.RGMMPOBItem placement, ModelLoader loader)
     {
         scriptName = placement.scriptName;
@@ -302,21 +291,6 @@ public class RGScriptedObject : MonoBehaviour
         if (!filergm.RAHD.dict.TryGetValue(scriptName, out RAHDData))
         {
             RAHDData = new RgmData.RGMRAHDItem();
-        }
-
-        int raexIndex = RAHDData.RAEXOffset / 30;
-        if (RAHDData.RAEXOffset >= 0 && RAHDData.RAEXOffset % 30 == 0
-            && raexIndex < filergm.RAEX.items.Count)
-            RAEXData = filergm.RAEX.items[raexIndex];
-        PrimaryBounds = BoundsAt(filergm, RAHDData.MPSZNormalId);
-        CombatBounds = BoundsAt(filergm, RAHDData.MPSZCombatId);
-        DeadBounds = BoundsAt(filergm, RAHDData.MPSZDeadId);
-        CollisionVolumes = new List<RgmData.RGMRAVCItem>();
-        if (RAHDData.RAVCOffset >= 0 && RAHDData.RAVCOffset % 9 == 0 && RAHDData.RAVCCount > 0)
-        {
-            int ravcIndex = RAHDData.RAVCOffset / 9;
-            for (int i = 0; i < RAHDData.RAVCCount && ravcIndex + i < filergm.RAVC.items.Count; i++)
-                CollisionVolumes.Add(filergm.RAVC.items[ravcIndex + i]);
         }
 
         Vector3 position = RedguardSceneTransform.ConvertMpobPosition(placement.posX, placement.posY, placement.posZ);

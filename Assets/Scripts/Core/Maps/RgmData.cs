@@ -58,7 +58,6 @@ public class RgmData
         public short unknown9;
         public short textureId;
         public int RAVCOffset;
-        public int RAVCCount;
 
         // The engine compares the full signed fields at RAHD offsets 0x2D and 0x85.
         public bool UsesStaticModel => RAANCount == 1 && RAGRMaxGroup == -1 && frameCount < 2;
@@ -151,11 +150,11 @@ public class RgmData
 
     public struct RGMRAVCItem
     {
-        public sbyte offsetX;
-        public sbyte offsetY;
-        public sbyte offsetZ;
-        public ushort vertex;
-        public uint radius;
+        public byte offsetX;
+        public byte offsetY;
+        public byte offsetZ;
+        public short vertex;
+        public int radius;
     }
 
     public struct RGMRAVCSection
@@ -202,7 +201,7 @@ public class RgmData
 
     public struct RGMMPSZItem
     {
-        public byte flags;
+        public byte unknown;
         public int sizeX;
         public int sizeY;
         public int sizeZ;
@@ -236,76 +235,6 @@ public class RgmData
         public List<RGMMPMKItem> items;
     }
 
-    public struct RGMWalkRoute
-    {
-        public ushort targetNodeId;
-        public ushort cost;
-    }
-
-    public class RGMWalkNode
-    {
-        public ushort posX;
-        public short posY;
-        public ushort posZ;
-        public byte reserved;
-        public List<RGMWalkRoute> routes;
-    }
-
-    public struct RGMWalkMap
-    {
-        public uint id;
-        public int posX;
-        public int posY;
-        public int posZ;
-        public uint radius;
-        public List<RGMWalkNode> nodes;
-    }
-
-    public struct RGMLocalLight
-    {
-        public uint link;
-        public uint worldId;
-        public int posX, posY, posZ;
-        public short radius;
-        public short field16;
-        public short red, green, blue;
-        public byte field1e;
-        public byte active;
-        public byte[] field20;
-        public byte[] field26;
-    }
-
-    public struct RGMRope
-    {
-        public uint id;
-        public int posX, posY, posZ;
-        public int angleY;
-        public int ropeType;
-        public int swing;
-        public int speed;
-        public short length;
-        public byte unknown0;
-        public string staticModel;
-        public string ropeModel;
-        public int[] unknown1;
-    }
-
-    public struct RGMFlat
-    {
-        public uint id;
-        public int posX, posY, posZ;
-        public ushort textureId;
-        public byte imageId;
-    }
-
-    public struct RGMRAFSItem
-    {
-        public byte flags;
-        public ushort animationGroup;
-        public short centerX, centerY, centerZ;
-        public short radius;
-    }
-
     public RGMRAHDSection RAHD;
     public RGMRASTSection RAST;
     public RGMRASBSection RASB;
@@ -322,11 +251,6 @@ public class RgmData
     public RGMMPOBSection MPOB;
     public RGMMPMKSection MPMK;
     public RGMMPSZSection MPSZ;
-    public List<RGMWalkMap> WDNM;
-    public List<RGMLocalLight> MPSL;
-    public List<RGMRope> MPRP;
-    public List<RGMFlat> MPSF;
-    public List<RGMRAFSItem> RAFS;
     public long fileSize;
 
     public RgmData()
@@ -347,10 +271,5 @@ public class RgmData
         MPOB.items = new List<RGMMPOBItem>();
         MPMK.items = new List<RGMMPMKItem>();
         MPSZ.items = new List<RGMMPSZItem>();
-        WDNM = new List<RGMWalkMap>();
-        MPSL = new List<RGMLocalLight>();
-        MPRP = new List<RGMRope>();
-        MPSF = new List<RGMFlat>();
-        RAFS = new List<RGMRAFSItem>();
     }
 }
