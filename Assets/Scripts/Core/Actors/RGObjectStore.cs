@@ -58,9 +58,6 @@ public class RGObjectStore: MonoBehaviour
     // dialog timer
     static long dialogEndTime;
 
-    // ACTIVATE checker so we only get 1 ACTIVATE call active at a time
-    static bool activateActive;
-
     public static void Clear()
     {
         // TODO: clear these decently
@@ -285,20 +282,6 @@ public class RGObjectStore: MonoBehaviour
     public static bool IsDialogDone()
     {
         return DateTimeOffset.Now.ToUnixTimeSeconds()>dialogEndTime;
-    }
-
-    public static void setActivateCalled()
-    {
-        activateActive = true;
-    }
-    public static bool isActivateCalled()
-    {
-        return activateActive;
-    }
-    // called after all other updates
-    void LateUpdate()
-    {
-        activateActive = false;
     }
 }
 

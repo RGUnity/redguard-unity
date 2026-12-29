@@ -1631,14 +1631,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         Game.uiManager.ShowInteractionText(displayText);
         if(Game.Input.activate)
         {
-            // we only want 1 activate per frame
-            if(RGObjectStore.isActivateCalled())
-                return 0;
-            else
-            {
-                RGObjectStore.setActivateCalled();
-                return 1;
-             }
+            return 1;
         }
         else
             return 0;
