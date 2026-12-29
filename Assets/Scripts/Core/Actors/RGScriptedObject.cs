@@ -1791,8 +1791,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
             Ray ray = new Ray(this.transform.position, (player.transform.position-this.transform.position));
             RaycastHit hit;
             bool rayhit =  Physics.Raycast(ray, out hit);
-            Debug.DrawRay(this.transform.position, (player.transform.position-this.transform.position));
-            Debug.Log($"rayhit: {rayhit}, obj: {hit.transform.gameObject}");
+
             if(rayhit && hit.transform.gameObject == RGObjectStore.GetPlayerObject())
                 return 1;
             return 0;
