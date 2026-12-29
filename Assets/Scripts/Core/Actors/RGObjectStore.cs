@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class RGObjectStore
+public class RGObjectStore: MonoBehaviour
 {
     public class MasterSlavesStruct
     {
@@ -57,6 +57,9 @@ public class RGObjectStore
     public static Dictionary<uint, MasterSlavesStruct> scriptedSlaves;
     // dialog timer
     static long dialogEndTime;
+
+    // ACTIVATE checker so we only get 1 ACTIVATE call active at a time
+    static bool activateActive;
 
     public static void Clear()
     {
@@ -282,6 +285,20 @@ public class RGObjectStore
     public static bool IsDialogDone()
     {
         return DateTimeOffset.Now.ToUnixTimeSeconds()>dialogEndTime;
+    }
+
+    public static void setActivateCalled()
+    {
+        activateActive = true;
+    }
+    public static bool isActivateCalled()
+    {
+        return activateActive;
+    }
+    // called after all other updates
+    void LateUpdate()
+    {
+        activateActive = false;
     }
 }
 

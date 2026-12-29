@@ -1630,7 +1630,16 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         string displayText = FFISoundStore.GetRTX(i[0]).subtitle;
         Game.uiManager.ShowInteractionText(displayText);
         if(Game.Input.activate)
-            return 1;
+        {
+            // we only want 1 activate per frame
+            if(RGObjectStore.isActivateCalled())
+                return 0;
+            else
+            {
+                RGObjectStore.setActivateCalled();
+                return 1;
+             }
+        }
         else
             return 0;
     }
@@ -1777,7 +1786,17 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
         float maxAngle = -((float)i[0])*DA2DG;
         ScriptingDBG($"PLAYERLOOKING: {angle}/{maxAngle}");
         if(angle < maxAngle)
-            return 1;
+        {
+            // check player LOS to prevent activating through walls
+            Ray ray = new Ray(this.transform.position, (player.transform.position-this.transform.position));
+            RaycastHit hit;
+            bool rayhit =  Physics.Raycast(ray, out hit);
+            Debug.DrawRay(this.transform.position, (player.transform.position-this.transform.position));
+            Debug.Log($"rayhit: {rayhit}, obj: {hit.transform.gameObject}");
+            if(rayhit && hit.transform.gameObject == RGObjectStore.GetPlayerObject())
+                return 1;
+            return 0;
+        }
         else
             return 0;
     }
