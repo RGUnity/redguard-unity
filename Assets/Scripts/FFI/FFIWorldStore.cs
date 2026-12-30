@@ -18,15 +18,18 @@ public static class FFIWorldStore
     }
 
     private static Dictionary<int, WorldData> cachedWorldList;
+    private static string cachedRootFolder;
 
     public static Dictionary<int, WorldData> GetWorldList()
     {
-        if (cachedWorldList != null)
+        string rootFolder = Game.pathManager.GetRootFolder();
+        if (cachedWorldList != null && string.Equals(cachedRootFolder, rootFolder, StringComparison.Ordinal))
             return cachedWorldList;
 
+        cachedRootFolder = rootFolder;
         cachedWorldList = new Dictionary<int, WorldData>();
 
-        string worldIniPath = Path.Combine(Game.pathManager.GetRootFolder(), "WORLD.INI");
+        string worldIniPath = Path.Combine(rootFolder, "WORLD.INI");
         if (!File.Exists(worldIniPath))
         {
             Debug.LogWarning("[FFI] WORLD.INI not found: " + worldIniPath);
@@ -109,6 +112,7 @@ public static class FFIWorldStore
     public static void ClearCache()
     {
         cachedWorldList = null;
+        cachedRootFolder = null;
     }
 
     public static bool TryFindWorldId(string rgm, string wld, string col, out int worldId)

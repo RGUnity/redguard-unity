@@ -136,11 +136,9 @@ public class RGScriptedObject : MonoBehaviour
     public RgmData.RGMMPSZItem? DeadBounds { get; private set; }
     public List<RgmData.RGMRAVCItem> CollisionVolumes { get; private set; }
 
-    ~RGScriptedObject()
+    private void OnDestroy()
     {
-         // remove this object from the object store to prevent leaks
-         // Note that meshes will only get cleaned up after calling Resources.UnloadUnusedAssets
-         RGObjectStore.RemoveObject(objectId, objectName);
+        RGObjectStore.RemoveObject(objectId, objectName, this);
     }
 
     private void EnablePointLight(int radius)
