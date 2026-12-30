@@ -578,7 +578,7 @@ public class RgpreVersionWindow : EditorWindow
 {
     private string versionTag = "v";
 
-    public static void Show()
+    public new static void Show()
     {
         var window = GetWindow<RgpreVersionWindow>(true, "Download rgpre Version", true);
         window.minSize = new Vector2(340, 90);
