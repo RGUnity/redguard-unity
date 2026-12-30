@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class UIManager : MonoBehaviour
 {
@@ -14,7 +15,8 @@ public class UIManager : MonoBehaviour
     private float subtitleTextTimer;
     [SerializeField] public UIGraphics uiGraphics;
     
-    private List<DialogueOption> options = new();
+    private List<DialogueOption> dialogOptions = new();
+    private DialogueOption selectedOption;
 
     [SerializeField] bool itemIsSelected;
     [SerializeField] int pickedOption;
@@ -88,7 +90,7 @@ public class UIManager : MonoBehaviour
                 Destroy(childTransform.gameObject);
             }
         }
-        options.Clear();
+        dialogOptions.Clear();
         
         // Hide the dialogue options panel
         optionsParent.gameObject.SetActive(false);
@@ -103,12 +105,57 @@ public class UIManager : MonoBehaviour
         newOption.uiManager = this;
         newOption.gameObject.name = displayText;
         newOption.SetData(displayText, index);
-        options.Add(newOption);
+        dialogOptions.Add(newOption);
         
         // Show the dialogue options panel
         optionsParent.gameObject.SetActive(true);
         
         print("Created DialogueOption " + displayText);
+    }
+
+    public void TickDialogueOptions()
+    {
+        
+        // Make sure one option is always selected
+        if (!EventSystem.current.currentSelectedGameObject)
+        {
+            if (selectedOption)
+            {
+                EventSystem.current.SetSelectedGameObject(selectedOption.gameObject);
+            }
+        }
+
+        if (EventSystem.current.currentSelectedGameObject != selectedOption?.gameObject)
+        {
+            selectedOption = EventSystem.current.currentSelectedGameObject?.GetComponent<DialogueOption>();
+        }
+        
+        // Update button opacity
+        foreach(DialogueOption option in dialogOptions)
+        {
+            if (option.gameObject == EventSystem.current.currentSelectedGameObject)
+            {
+                option.DisplayOpaque();
+            }
+            else
+            {
+                option.DisplayTransparent();
+            }
+        }
+    }
+
+    public void SelectDialogOption(DialogueOption option)
+    {
+        selectedOption = option;
+        EventSystem.current.SetSelectedGameObject(selectedOption.gameObject);
+    }
+    
+    public void SelectDefaultOption()
+    {
+        if (dialogOptions.Count > 0)
+        {
+            SelectDialogOption(dialogOptions[0]);
+        }
     }
     
     public void PickDialogueOption(int index)

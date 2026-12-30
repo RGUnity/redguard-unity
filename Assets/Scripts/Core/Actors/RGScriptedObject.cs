@@ -686,6 +686,7 @@ public class RGScriptedObject : MonoBehaviour
                     taskData.type = TaskType.task_idle;
                 break;
             case TaskType.task_waiting_for_menu:
+                Game.uiManager.TickDialogueOptions();
                 if(Game.uiManager.DialogPicked())
                     taskData.type = TaskType.task_idle;
                 break;
@@ -1025,6 +1026,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     /*task 36*/
     public int menuProc(uint caller, bool multitask, int[] i /*0*/)	
     {
+        Game.uiManager.SelectDefaultOption();
         // Display the dialog menu and wait for a selection
         TaskData newTask = new TaskData();
         newTask.type = TaskType.task_waiting_for_menu;

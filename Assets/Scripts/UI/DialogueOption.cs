@@ -1,12 +1,16 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class DialogueOption : MonoBehaviour
 {
+    // Set in Editor
     [SerializeField] private TMP_Text buttonText;
+    [SerializeField] private CanvasGroup canvasGroup;
     
+    // Set at runtime
     [SerializeField] public UIManager uiManager;
-    [SerializeField] public int index;
+    public int index;
     
 
     public void OnClick()
@@ -15,9 +19,24 @@ public class DialogueOption : MonoBehaviour
         uiManager.PickDialogueOption(index);
     }
     
+    public void OnHover()
+    {
+        uiManager.SelectDialogOption(this);
+    }
+    
     public void SetData(string text, int index)
     {
         buttonText.text = text;
         this.index = index;
+    }
+    
+    public void DisplayOpaque()
+    {
+        canvasGroup.alpha = 1;
+    }
+
+    public void DisplayTransparent()
+    {
+        canvasGroup.alpha = 0.7f;
     }
 }
