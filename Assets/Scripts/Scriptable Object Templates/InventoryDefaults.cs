@@ -6,5 +6,6 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "InventoryDefaults", menuName = "ScriptableObjects/InventoryDefaults")]
 public class InventoryDefaults : ScriptableObject
 {
-    public GenericDictionary<InventoryObjectInfo, int> objects = new();
+    [SerializeField] 
+    public Dictionary<InventoryObjectInfo, int> objects = new();
 }
