@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -64,7 +65,7 @@ public class test_settings_manager : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F1))
+        if (Keyboard.current.f1Key.wasReleasedThisFrame)
         {
             thisCanvas.enabled = !thisCanvas.enabled;
         }
