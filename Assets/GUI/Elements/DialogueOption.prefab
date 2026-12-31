@@ -70,7 +70,7 @@ MonoBehaviour:
   m_text: Dialog Option
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 37a5e52be8370554f97e6401a8e851f6, type: 2}
-  m_sharedMaterial: {fileID: 7973128822984095616, guid: 37a5e52be8370554f97e6401a8e851f6, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: d47e0258fed3155408c3a7a5a22f843f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
