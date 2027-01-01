@@ -23,14 +23,10 @@ public class InputManager : MonoBehaviour
     private InputAction _turnRightAction;
     private InputAction _activateAction;
     
-    private UIWindowManager UiWindowManager;
-    
     
     // Start is called before the first frame update
     void Start()
     {
-        UiWindowManager = FindAnyObjectByType<UIWindowManager>();
-        
         // Find input actions
         _moveAction = InputSystem.actions.FindAction("Move");
         _moveModifierAction = InputSystem.actions.FindAction("Move Modifier");

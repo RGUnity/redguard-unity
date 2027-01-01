@@ -43,13 +43,13 @@ public class PauseMenuLoader : MonoBehaviour
     public void ShowMainMenu()
     {
         
-        LocalScene.eventSystem.enabled = false;
-        LocalScene.audioListener.enabled = false;
-        LocalScene.sun.enabled = false;
-        LocalScene.canvas.enabled = false;
+        // LocalScene.eventSystem.enabled = false;
+        // LocalScene.audioListener.enabled = false;
+        // LocalScene.sun.enabled = false;
+        // LocalScene.canvas.enabled = false;
         
         // Hide the Gameplay GUI
-        FindAnyObjectByType<UIWindowManager>().HideGameplayGUI();
+        // FindAnyObjectByType<UIWindowManager>().HideGameplayGUI();
 
         SceneManager.LoadScene("Menu", LoadSceneMode.Additive);
         
@@ -61,13 +61,13 @@ public class PauseMenuLoader : MonoBehaviour
     {
         SceneManager.UnloadSceneAsync("Menu");
         
-        LocalScene.eventSystem.enabled = true;
-        LocalScene.audioListener.enabled = true;
-        LocalScene.sun.enabled = true;
-        LocalScene.canvas.enabled = true;
+        // LocalScene.eventSystem.enabled = true;
+        // LocalScene.audioListener.enabled = true;
+        // LocalScene.sun.enabled = true;
+        // LocalScene.canvas.enabled = true;
         
         // Show Gameplay GUI
-        FindAnyObjectByType<UIWindowManager>().ShowGameplayGUI();
+        // FindAnyObjectByType<UIWindowManager>().ShowGameplayGUI();
         
         Game.Menu.isLoadedAdditively = false;
         Game.ContinueGame();
