@@ -12,7 +12,6 @@ internal sealed class AreaLoader
     internal void LoadWalkMap()
     {
         RgmData map = loader.Map;
-        int nmid = 0;
         foreach (RgmData.RGMWalkMap walkMap in map.WDNM)
         {
 
@@ -29,15 +28,9 @@ internal sealed class AreaLoader
                     nodeMap.nodes[i].AddRoute(walkMap.nodes[i].routes[j].targetNodeId,
                                 walkMap.nodes[i].routes[j].cost);
                 }
-            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            obj.name = ($"N_{nmid:D3}_{i:D3}");
-            obj.transform.position = nodeMap.nodes[i].position;
             }
             RGPathfinding.AddNodeMap(nodeMap);
-            nmid++;
-            // 134 > 461
         }
-        RGPathfinding.PathFind(0, 1275, 254);
     }
 
     internal void LoadActors(List<GameObject> objects)
