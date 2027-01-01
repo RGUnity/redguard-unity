@@ -1,10 +1,12 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public class DialogueOption : MonoBehaviour
 {
     // Set in Editor
+    [SerializeField] public Button button;
     [SerializeField] private TMP_Text buttonText;
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField] private Material defaultMaterial;

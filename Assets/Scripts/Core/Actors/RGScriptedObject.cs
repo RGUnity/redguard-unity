@@ -1026,7 +1026,7 @@ Vector3 ofsvec_tst(int ix, int iy, int iz)
     /*task 36*/
     public int menuProc(uint caller, bool multitask, int[] i /*0*/)	
     {
-        Game.uiManager.SelectDefaultOption();
+        Game.uiManager.FinishDialogueOptionList();
         // Display the dialog menu and wait for a selection
         TaskData newTask = new TaskData();
         newTask.type = TaskType.task_waiting_for_menu;

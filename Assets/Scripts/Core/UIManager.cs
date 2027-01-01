@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
@@ -150,11 +151,51 @@ public class UIManager : MonoBehaviour
         EventSystem.current.SetSelectedGameObject(selectedOption.gameObject);
     }
     
-    public void SelectDefaultOption()
+    public void FinishDialogueOptionList()
     {
+        // first becomes selected by default
         if (dialogOptions.Count > 0)
         {
             SelectDialogOption(dialogOptions[0]);
+        }
+
+        // Set button navigation
+        for (int i = 0; i < dialogOptions.Count; i++)
+        {
+            var nav = dialogOptions[i].button.navigation;
+            var firstButton = dialogOptions[0].button;
+            var lastButton = dialogOptions[^1].button;
+            var previousButton = i == 0 ? lastButton : dialogOptions[i - 1].button;
+            var nextButton = i == dialogOptions.Count - 1 ? firstButton : dialogOptions[i + 1].button;
+            
+            print("current index: " + i);
+            if (i == 0)
+            {
+                // first option
+                print("First option: " + dialogOptions[i].gameObject.name);
+
+                nav.selectOnUp = lastButton;
+                nav.selectOnDown = nextButton;
+                dialogOptions[i].button.navigation = nav;
+                
+            }
+            else if (i == dialogOptions.Count - 1)
+            {
+                // last option
+                print("Last option: " + dialogOptions[i].gameObject.name);
+                nav.selectOnUp = previousButton;
+                nav.selectOnDown = nextButton;
+                dialogOptions[i].button.navigation = nav;
+            }
+            else
+            {
+                // any option between first and last
+                print("Other option: " + dialogOptions[i].gameObject.name);
+                
+                nav.selectOnUp = previousButton;    
+                nav.selectOnDown = nextButton;
+                dialogOptions[i].button.navigation = nav;
+            }
         }
     }
     
