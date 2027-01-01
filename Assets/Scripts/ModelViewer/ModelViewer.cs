@@ -151,11 +151,6 @@ public class ModelViewer : MonoBehaviour
         FinalizeLoad();
         print("Loaded object: " + loadedFileName);
     }
-    
-    public void SpawnArea(string RGM, string WLD, string COL, string prettyAreaName)
-    {
-        SpawnArea(-1, RGM, WLD, COL, prettyAreaName);
-    }
 
     public void SpawnArea(int worldId, string RGM, string WLD, string COL, string prettyAreaName)
     {

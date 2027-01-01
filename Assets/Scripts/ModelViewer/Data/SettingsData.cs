@@ -14,7 +14,7 @@ public class SettingsData
     public static bool useTextureFiltering = false;
     public static bool useFog;
     public static float fogDensity = 0.5f;
-    public static Color fogColor = new(0.682353f, 0.7960784f, 1f, 1f);
+    public static Color fogColor = new(0.6901961f, 0.7372549f, 0.9607843f, 1f);
     
     // Objects
     public static bool playAnimations = false;
