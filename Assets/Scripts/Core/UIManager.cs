@@ -130,7 +130,7 @@ public class UIManager : MonoBehaviour
             selectedOption = EventSystem.current.currentSelectedGameObject?.GetComponent<DialogueOption>();
         }
         
-        // Update button opacity
+        // Update button appearance
         foreach(DialogueOption option in dialogOptions)
         {
             if (option.gameObject == EventSystem.current.currentSelectedGameObject)
