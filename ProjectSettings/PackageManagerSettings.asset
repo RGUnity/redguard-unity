@@ -36,7 +36,6 @@ MonoBehaviour:
     m_Name: package.openupm.com
     m_Url: https://package.openupm.com
     m_Scopes:
-    - io.github.gkngkc.unity-standalone-file-browser
     - com.kelvip.quick-scene-switcher
     - com.bgtools.playerprefseditor
     - com.7thbeat.filebrowser
@@ -53,7 +52,7 @@ MonoBehaviour:
     m_Modified: 0
     m_ErrorMessage: 
     m_UserModificationsEntityId:
-      m_rawData: 1099511639374
-    m_OriginalEntityId:
       m_rawData: 1099511639372
+    m_OriginalEntityId:
+      m_rawData: 1099511639370
   m_LoadAssets: 0

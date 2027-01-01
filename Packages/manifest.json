@@ -60,7 +60,6 @@
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
       "scopes": [
-        "io.github.gkngkc.unity-standalone-file-browser",
         "com.kelvip.quick-scene-switcher",
         "com.bgtools.playerprefseditor",
         "com.7thbeat.filebrowser"
