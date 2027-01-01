@@ -5,7 +5,7 @@ using UnityEngine;
 
 [DefaultExecutionOrder(-100)]
 [RequireComponent(typeof(PlayerMain), typeof(CharacterController))]
-public class PlayerAnimationTest : MonoBehaviour
+public class StandalonePlayerLoader : MonoBehaviour
 {
     [SerializeField] private string animationRgmName = "START";
     [SerializeField] private string paletteName = "ISLAND";
