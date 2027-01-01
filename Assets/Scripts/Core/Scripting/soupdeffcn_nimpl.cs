@@ -2076,6 +2076,14 @@ public class soupdeffcn_nimpl
     /*task*/
     public static int MoveNodeMarker(uint caller, bool multitask, int[] i /*2*/)	
     {
+
+        // move to a walkmap node using pathfinding
+        // i[0]: the ID of the node to move to
+        // i[1]: TODO: unknown, timeout or distance to stop moving?
+        // TODO: how do we select a walkmap? 
+        // possibilities:
+        //  - fixed per NPC somewhere < probably
+        //  - just pick the closest
         ThrowNIMPL("MoveNodeMarker",i);
         return 0;
     }

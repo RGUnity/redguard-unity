@@ -11,6 +11,25 @@ public static class RedguardSceneTransform
             -posY * SceneOffsetScale,
             -((0xFFFFFF - (posZ * 256.0f)) * SceneScale));
 
+    public static Vector3 ConvertWdnmMapPosition(int mapPosX, int mapPosY, int mapPosZ)
+    {
+        return new Vector3((float)((uint)mapPosX%(uint)0x9FD800)*SceneScale,
+                                     -(float)(mapPosY)*SceneScale,
+                                     -(float)((uint)(0xFFFFFF-mapPosZ)%(uint)0xFFDC00)*SceneScale
+                                    );
+    }
+    public static Vector3 ConvertWdnmNodePosition(int nodePosX, int nodePosY, int nodePosZ)
+    {
+        nodePosX *= 256;
+        nodePosY *= 256;
+        nodePosZ *= 256;
+        return new Vector3((float)((uint)nodePosX%(uint)0x1000000)*SceneScale,
+                                     -(float)(nodePosY)*SceneScale,
+                                     -(float)((uint)(0xFFFFFF-nodePosZ)%(uint)0xFFDC00)*SceneScale
+                                    );
+    }
+
+
     public static Vector3 ConvertMarkerPosition(int posX, int posY, int posZ)
         => new Vector3(
             posX * SceneScale,

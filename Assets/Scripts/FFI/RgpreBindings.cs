@@ -171,9 +171,9 @@ internal static class RgpreBindings
     public struct RgrmWalkNode
     {
         public uint mapIndex;
-        public ushort posX;
+        public short posX;
         public short posY;
-        public ushort posZ;
+        public short posZ;
         public byte reserved;
         private byte _pad;
         public uint routeStart;

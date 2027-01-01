@@ -9,11 +9,46 @@ internal sealed class AreaLoader
 
     internal AreaLoader(ModelLoader loader) => this.loader = loader;
 
+    internal void LoadWalkMap()
+    {
+        RgmData map = loader.Map;
+        int nmid = 0;
+        foreach (RgmData.RGMWalkMap walkMap in map.WDNM)
+        {
+
+            RGPathfinding.NodeMap nodeMap = new RGPathfinding.NodeMap(
+                            RedguardSceneTransform.ConvertWdnmMapPosition(walkMap.posX, walkMap.posY, walkMap.posZ),
+                            walkMap.radius,
+                            walkMap.nodes.Count);
+
+            for(int i=0;i<walkMap.nodes.Count;i++)
+            {
+                nodeMap.nodes[i].position = RedguardSceneTransform.ConvertWdnmNodePosition(walkMap.nodes[i].posX, walkMap.nodes[i].posY, walkMap.nodes[i].posZ);
+                for(int j=0;j<walkMap.nodes[i].routes.Count;j++)
+                {
+                    nodeMap.nodes[i].AddRoute(walkMap.nodes[i].routes[j].targetNodeId,
+                                walkMap.nodes[i].routes[j].cost);
+                }
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.name = ($"N_{nmid:D3}_{i:D3}");
+            obj.transform.position = nodeMap.nodes[i].position;
+            }
+            RGPathfinding.AddNodeMap(nodeMap);
+            nmid++;
+            // 134 > 461
+        }
+        RGPathfinding.PathFind(0, 1275, 254);
+    }
+
     internal void LoadActors(List<GameObject> objects)
     {
         var map = loader.Map;
+
         var placements = new List<RgmData.RGMMPOBItem>(new RgmReader(Models.World, map, Models.Textures).ReadActors());
-        RGObjectStore.mapMarkerList = new List<Vector3>();
+
+        // TODO: something magical in here that breaks loadwalkmap when i put it in modelloader
+        LoadWalkMap();
+
         foreach (var marker in map.MPMK.items)
             RGObjectStore.AddMapMarker(RedguardSceneTransform.ConvertMarkerPosition(marker.posX, marker.posY, marker.posZ));
 

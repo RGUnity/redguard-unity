@@ -244,9 +244,9 @@ public class RgmData
 
     public class RGMWalkNode
     {
-        public ushort posX;
+        public short posX;
         public short posY;
-        public ushort posZ;
+        public short posZ;
         public byte reserved;
         public List<RGMWalkRoute> routes;
     }
