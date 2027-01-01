@@ -35,13 +35,11 @@ public class DialogueOption : MonoBehaviour
     public void DisplayStandard()
     {
         buttonText.fontSharedMaterial = defaultMaterial;
-        print("Displaying standard");
     }
     
     public void DisplayDark()
     {
         buttonText.fontSharedMaterial = darkMaterial;
-        print("Displaying dark");
     }
     
     public void DisplayOpaque()
