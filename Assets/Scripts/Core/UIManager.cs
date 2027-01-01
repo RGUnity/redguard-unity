@@ -135,11 +135,11 @@ public class UIManager : MonoBehaviour
         {
             if (option.gameObject == EventSystem.current.currentSelectedGameObject)
             {
-                option.DisplayOpaque();
+                option.DisplayStandard();
             }
             else
             {
-                option.DisplayTransparent();
+                option.DisplayDark();
             }
         }
     }

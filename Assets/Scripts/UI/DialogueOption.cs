@@ -7,6 +7,8 @@ public class DialogueOption : MonoBehaviour
     // Set in Editor
     [SerializeField] private TMP_Text buttonText;
     [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private Material defaultMaterial;
+    [SerializeField] private Material darkMaterial;
     
     // Set at runtime
     [SerializeField] public UIManager uiManager;
@@ -28,6 +30,18 @@ public class DialogueOption : MonoBehaviour
     {
         buttonText.text = text;
         this.index = index;
+    }
+    
+    public void DisplayStandard()
+    {
+        buttonText.fontSharedMaterial = defaultMaterial;
+        print("Displaying standard");
+    }
+    
+    public void DisplayDark()
+    {
+        buttonText.fontSharedMaterial = darkMaterial;
+        print("Displaying dark");
     }
     
     public void DisplayOpaque()
