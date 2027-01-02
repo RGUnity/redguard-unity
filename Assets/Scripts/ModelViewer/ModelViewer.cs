@@ -11,6 +11,8 @@ public class ModelViewer : MonoBehaviour
     [SerializeField] public GLTFExporter glTFExporter;
     [SerializeField] private GameObject objectRoot;
     [SerializeField] private GameObject cameraRoot;
+    [SerializeField] private GameObject LightsArea;
+    [SerializeField] private GameObject LightsModel;
     [SerializeField] private string pathOverride;
 
     public string loadedFileName = "";
@@ -148,6 +150,10 @@ public class ModelViewer : MonoBehaviour
         
         SpreadObjects(loadedObjects);
         
+        // Enable Model Lighting
+        LightsArea.SetActive(false);
+        LightsModel.SetActive(true);
+        
         FinalizeLoad();
         print("Loaded object: " + loadedFileName);
     }
@@ -191,6 +197,10 @@ public class ModelViewer : MonoBehaviour
         {
             loadedFileName = prettyAreaName + " (" + RGM + ".RGM, " + COL + ".COL, " + WLD + ".WLD)";
         }
+        
+        // Enable Model Lighting
+        LightsArea.SetActive(true);
+        LightsModel.SetActive(false);
         
         FinalizeLoad();
         print("Loaded area: " + loadedFileName);
